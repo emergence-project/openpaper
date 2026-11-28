@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Play, X } from 'lucide-react';
-import { getState, setState, useEditor } from '../../state/store.ts';
-import { command } from '../../sync/session.ts';
+import { Download, Loader2, Play, X } from 'lucide-react';
+import { getState, setState, toast, useEditor } from '../../state/store.ts';
+import { client, command } from '../../sync/session.ts';
 import { fitRect } from '../canvas/interactions.ts';
+import { SLIDE_LAYOUTS, type SlideLayout } from '@openpaper/core';
+import { Select } from '../../ui/Select.tsx';
 import { SlideFrame } from './SlideFrame.tsx';
 import './slides.css';
 import { moved, reorderPatches, setSlideView, slidesOf, useSlideView, type Slide } from './slides.ts';
@@ -25,6 +27,26 @@ export function startShow(presenter = false) {
   setSlideView({ show: { index, presenter, startedAt: Date.now() } });
 }
 
+/** Download the page's slides as a PowerPoint file (text stays editable). */
+async function downloadPptx(): Promise<void> {
+  const s = getState();
+  if (!s.doc || !s.pageId) return;
+  const name = (s.doc.pages[s.pageId]?.name || 'Slides').replace(/[/\\:*?"<>|]/g, '_');
+  const out = await client.request<{ mimeType: string; data: string; warnings: string[] }>('export.pptx', { fileId: s.doc.id, pageId: s.pageId });
+  const binary = atob(out.data);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: out.mimeType }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${name}.pptx`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  if (out.warnings.length) toast(out.warnings[0]!, 6000);
+}
+
 function isInside(nodes: Record<string, { parentId: string | null }>, id: string, ancestor: string): boolean {
   for (let at: string | null = id; at; at = nodes[at]?.parentId ?? null) if (at === ancestor) return true;
   return false;
@@ -39,6 +61,7 @@ export function SlideStrip() {
   const readOnly = useEditor((s) => !!s.preview);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
+  const [exporting, setExporting] = useState(false);
   const slides = strip ? slidesOf(doc, pageId) : [];
   const current = slides.find((sl) => selection.some((id) => doc?.nodes[id] && isInside(doc.nodes, id, sl.id)));
   const [notes, setNotes] = useState(current?.notes ?? '');
@@ -78,6 +101,40 @@ export function SlideStrip() {
         </button>
         <button className="op-btn" title="Presenter view: notes, next slide and timer here, the slides in a second window" disabled={!slides.length} onClick={() => startShow(true)}>
           Presenter view
+        </button>
+        {!readOnly && (
+          <div style={{ width: 160, flex: 'none' }}>
+            <Select
+              value={'' as SlideLayout}
+              options={SLIDE_LAYOUTS.map((l) => ({ value: l.id, label: l.label }))}
+              placeholder="＋ Add slide"
+              aria-label="Add a slide from a layout"
+              onChange={(layout) => {
+                const s = getState();
+                if (!s.pageId) return;
+                void command<{ ids?: string[] }>({ type: 'addSlide', pageId: s.pageId, layout })
+                  .then((r) => {
+                    const id = r?.ids?.[0];
+                    const added = id ? slidesOf(getState().doc, getState().pageId).find((sl) => sl.id === id) : undefined;
+                    if (added) focusSlide(added);
+                  })
+                  .catch(() => {});
+              }}
+            />
+          </div>
+        )}
+        <button
+          className="op-btn"
+          title="Download as PowerPoint: each slide is a picture with its text as editable text boxes, notes included"
+          disabled={!slides.length || exporting}
+          onClick={() => {
+            setExporting(true);
+            downloadPptx()
+              .catch((error: unknown) => toast(error instanceof Error ? error.message : String(error), 6000))
+              .finally(() => setExporting(false));
+          }}
+        >
+          {exporting ? <Loader2 size={13} className="op-spin" /> : <Download size={13} />} PowerPoint
         </button>
         <button className="op-icon-btn" title="Close slides" style={{ marginLeft: 'auto' }} onClick={() => setSlideView({ strip: false })}>
           <X size={14} />

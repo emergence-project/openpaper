@@ -38,6 +38,7 @@ import type { ActorRef } from './hub.ts';
 import { MCP_PATH } from './paths.ts';
 import type { OriginPolicy } from './security.ts';
 import type { ToolEnv } from './tools/context.ts';
+import { pagePptx } from './tools/deck-tools.ts';
 import type { EditorConnection } from './views.ts';
 import { VERSION } from './version.ts';
 
@@ -287,6 +288,17 @@ export function createSyncServer({ env, policy, mcpLaunch, agents, agentSettings
         }
         const data = await env.render.exportRaster(live.doc, nodeId, format, Number(params.scale) || 1);
         return { mimeType: format === 'jpg' ? 'image/jpeg' : `image/${format}`, data: data.toString('base64') };
+      }
+      case 'export.pptx': {
+        // OpenPaper fork extension: the slide strip's PowerPoint download.
+        const live = await env.hub.get(String(params.fileId));
+        const out = await pagePptx(env.render, live.doc, String(params.pageId), { editableText: params.text !== 'picture' });
+        return {
+          mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          data: Buffer.from(out.data).toString('base64'),
+          slides: out.slideIds.length,
+          warnings: out.warnings,
+        };
       }
       case 'fonts.css':
         return env.fonts.cssUrls((params?.families as string[]) ?? []);

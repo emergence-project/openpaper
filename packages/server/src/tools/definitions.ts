@@ -765,6 +765,56 @@ Returns one result per entry.`,
       pageId: pageIdParam.optional(),
     }),
   },
+  {
+    name: 'add_slide',
+    scope: 'file',
+    annotations: { destructiveHint: false },
+    description: `OpenPaper fork extension. Add a slide (an artboard) from a layout after the page's last slide, filled with your text. Colours and fonts come from the file's tokens when it has them (--ink, --accent, --paper, --font-display …), as var(--token), so slides follow the design system.
+Layouts and the content they read:
+- title: kicker, title, subtitle, footer · section: number, title, subtitle · agenda: title, items
+- content: kicker, title, subtitle, bullets · two-column: kicker, title, left {heading, bullets}, right {heading, bullets}
+- quote: quote, author · big-number: kicker, number, label, caption · image-text: kicker, title, bullets, image (URL or path) · closing: title, subtitle
+Fields left out show placeholder text; "" leaves an optional line out. Edit the result like any layers.`,
+    input: z.object({
+      layout: z.enum(['title', 'section', 'agenda', 'content', 'two-column', 'quote', 'big-number', 'image-text', 'closing']),
+      pageId: pageIdParam.optional(),
+      content: z
+        .object({
+          kicker: z.string().optional(),
+          title: z.string().optional(),
+          subtitle: z.string().optional(),
+          bullets: z.array(z.string()).optional(),
+          items: z.array(z.string()).optional(),
+          left: z.object({ heading: z.string().optional(), bullets: z.array(z.string()).optional() }).optional(),
+          right: z.object({ heading: z.string().optional(), bullets: z.array(z.string()).optional() }).optional(),
+          quote: z.string().optional(),
+          author: z.string().optional(),
+          number: z.string().optional(),
+          label: z.string().optional(),
+          caption: z.string().optional(),
+          footer: z.string().optional(),
+          image: z.string().optional(),
+        })
+        .optional()
+        .describe('Slide text; see the layouts above.'),
+      notes: z.string().optional().describe('Speaker notes.'),
+    }),
+  },
+  {
+    name: 'export_pptx',
+    scope: 'file',
+    annotations: { readOnlyHint: true },
+    description: `OpenPaper fork extension. Write a page's artboards as a PowerPoint file (.pptx) under the exports folder, one slide per artboard in reading order, and return its path.
+- Each slide is a picture of the artboard with its text on top as PowerPoint text boxes (same font, size, colour, weight and alignment), so it looks like the canvas and the words stay editable. Text with rotation, gradients, outlines or shadows stays in the picture.
+- Speaker notes (from the slide strip or import_deck) become the slide notes. The slide size follows the first artboard (1920×1080 → 13.33 × 7.5 in).
+- text: "picture" makes picture-only slides (nothing editable, exactly as on the canvas).`,
+    input: z.object({
+      pageId: pageIdParam.optional(),
+      nodeIds: z.array(z.string()).optional().describe('Only these artboards, in this order. Omit for every artboard on the page.'),
+      text: z.enum(['editable', 'picture']).optional().describe('"editable" (default): text as text boxes. "picture": everything in the picture.'),
+      quality: z.enum(['standard', 'high']).optional().describe('Picture width: 2560 px (default) or 3840 px.'),
+    }),
+  },
   // ---- design system (OpenPaper fork extension) -----------------------------
   {
     name: 'get_design_system',

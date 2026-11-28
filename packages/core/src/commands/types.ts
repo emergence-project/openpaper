@@ -1,5 +1,6 @@
 import type { NewNode } from '../model/ops.ts';
 import type { PageListItem, TextRun, TokenRecord } from '../model/types.ts';
+import type { SlideLayout } from '../deck/layouts.ts';
 
 /** Style patch: `null` / `""` removes a property; numbers get `px` where CSS expects lengths. */
 export type StyleInput = Record<string, string | number | null>;
@@ -47,6 +48,7 @@ export type EditorCommand =
   /** Speaker notes of a slide (an artboard); empty removes them (OpenPaper fork extension). */
   | { type: 'setNotes'; nodeId: string; notes: string }
   /** Design system (OpenPaper fork extension): the shared stylesheet, the design notes, components. */
+  | { type: 'addSlide'; pageId: string; layout: SlideLayout }
   | { type: 'setStylesheet'; css: string }
   | { type: 'setDesignNotes'; text: string }
   | { type: 'saveComponent'; nodeId: string; name: string; width?: number; height?: number }
