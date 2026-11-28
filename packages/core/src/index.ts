@@ -14,6 +14,7 @@ export * from './html/sanitize.ts';
 export * from './html/svg.ts';
 export * from './html/import.ts';
 export * from './editing/insert.ts';
+export * from './editing/containing-block.ts';
 export * from './editing/placement.ts';
 export * from './export/jsx.ts';
 export * from './export/html.ts';

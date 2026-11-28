@@ -23,6 +23,8 @@ export const TEXT_RUN_PROPS: readonly string[] = [
   'textUnderlineOffset',
   'textTransform',
   'backgroundColor',
+  // OpenPaper fork extension: superscript and subscript (<sup>, <sub>, footnote marks, formulas).
+  'verticalAlign',
 ];
 
 const RUN_PROPS = new Set(TEXT_RUN_PROPS);
@@ -36,6 +38,7 @@ const RUN_DEFAULTS: Record<string, string[]> = {
   textDecorationLine: ['none'],
   textTransform: ['none'],
   backgroundColor: ['transparent'],
+  verticalAlign: ['baseline'],
 };
 
 const COLOR_PROPS = new Set(['color', 'backgroundColor', 'textDecorationColor']);
@@ -44,7 +47,7 @@ const COLOR_PROPS = new Set(['color', 'backgroundColor', 'textDecorationColor'])
 const INK_PROPS = ['color', 'fontWeight', 'fontStyle', 'textTransform'];
 
 /** A single run keeps these as a run: as node styles they would paint the whole box, not the text. */
-const NOT_HOISTED = new Set(['backgroundColor']);
+const NOT_HOISTED = new Set(['backgroundColor', 'verticalAlign']);
 
 /** Inline styles implied by formatting tags (b = 700, i = italic, u = underline, …). */
 const TAG_RUN_STYLES: Record<string, StyleMap> = {
@@ -59,6 +62,9 @@ const TAG_RUN_STYLES: Record<string, StyleMap> = {
   del: { textDecoration: 'line-through' },
   mark: { backgroundColor: '#ffff00', color: '#000000' },
   code: { fontFamily: 'monospace' },
+  // As browsers draw them: raised or lowered, a size smaller (fork extension).
+  sup: { verticalAlign: 'super', fontSize: 'smaller' },
+  sub: { verticalAlign: 'sub', fontSize: 'smaller' },
   kbd: { fontFamily: 'monospace' },
   samp: { fontFamily: 'monospace' },
 };

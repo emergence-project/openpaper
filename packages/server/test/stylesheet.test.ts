@@ -82,3 +82,17 @@ describe('shared stylesheet', () => {
     expect(sheet.css).toContain('.note');
   });
 });
+
+describe('absolute layers (fork extension)', () => {
+  it('update_styles position: absolute makes the parent its containing block', async () => {
+    const fileId = body(await call('create_file', { name: 'Position' })).fileId;
+    await call('open_file', { fileId });
+    const board = body(await call('create_artboard', { fileId, name: 'B', styles: { width: '800px', height: '600px' } })).id;
+    const [frame] = body(await call('write_html', { fileId, targetNodeId: board, mode: 'insert-children', html: '<div style="display:flex;padding:10px"><div style="width:50px;height:30px;background:blue"></div><div style="width:20px;height:20px;background:red"></div></div>' })).createdNodes;
+    const children = body(await call('get_children', { fileId, nodeId: frame.id }));
+    const badge = (children.children ?? children)[1].id;
+    await call('update_styles', { fileId, updates: [{ nodeIds: [badge], styles: { position: 'absolute', right: '0', top: '0' } }] });
+    const styles = JSON.stringify(body(await call('get_computed_styles', { fileId, nodeIds: [frame.id] })));
+    expect(styles).toContain('relative');
+  });
+});

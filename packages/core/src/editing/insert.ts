@@ -1,3 +1,4 @@
+import { ensureContainingBlocks } from './containing-block.ts';
 import { FREEFORM_DISPLAY, isFreeform } from '../render/render-spec.ts';
 import { normalizeStyleValue, type StyleMap } from '../styles/css.ts';
 import { renameImportedAnimations, type ImportedNode } from '../html/import.ts';
@@ -190,6 +191,7 @@ export function insertImported(
       });
     }
   }
+  ensureContainingBlocks(tx, out.createdIds);
   return out;
 }
 
