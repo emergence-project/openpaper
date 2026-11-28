@@ -1,6 +1,6 @@
 # OpenPaper MCP tools
 
-OpenPaper exposes 50 tools, compatible with Paper's MCP server (same names, parameters and response shapes).
+OpenPaper exposes 51 tools, compatible with Paper's MCP server (same names, parameters and response shapes).
 Generated from `packages/server/src/tools/definitions.ts` — do not edit by hand.
 
 - **Streamable HTTP:** `http://127.0.0.1:29880/mcp` (while OpenPaper is running)
@@ -624,6 +624,23 @@ OpenPaper fork extension. Write a page's artboards as a deck folder in the forma
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `pageId` | string |  | The page to operate on. Defaults to the page the user is viewing, which can change between calls — prefer passing explicit page ids. |
+| `fileId` | string | yes | The file to operate on. |
+
+## `export_pptx`
+
+_File-scoped · readOnly_
+
+OpenPaper fork extension. Write a page's artboards as a PowerPoint file (.pptx) under the exports folder, one slide per artboard in reading order, and return its path.
+- Each slide is a picture of the artboard with its text on top as PowerPoint text boxes (same font, size, colour, weight and alignment), so it looks like the canvas and the words stay editable. Text with rotation, gradients, outlines or shadows stays in the picture.
+- Speaker notes (from the slide strip or import_deck) become the slide notes. The slide size follows the first artboard (1920×1080 → 13.33 × 7.5 in).
+- text: "picture" makes picture-only slides (nothing editable, exactly as on the canvas).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `pageId` | string |  | The page to operate on. Defaults to the page the user is viewing, which can change between calls — prefer passing explicit page ids. |
+| `nodeIds` | string[] |  | Only these artboards, in this order. Omit for every artboard on the page. |
+| `text` | "editable" \| "picture" |  | "editable" (default): text as text boxes. "picture": everything in the picture. |
+| `quality` | "standard" \| "high" |  | Picture width: 2560 px (default) or 3840 px. |
 | `fileId` | string | yes | The file to operate on. |
 
 ## `get_design_system`

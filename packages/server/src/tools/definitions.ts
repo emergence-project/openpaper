@@ -765,6 +765,21 @@ Returns one result per entry.`,
       pageId: pageIdParam.optional(),
     }),
   },
+  {
+    name: 'export_pptx',
+    scope: 'file',
+    annotations: { readOnlyHint: true },
+    description: `OpenPaper fork extension. Write a page's artboards as a PowerPoint file (.pptx) under the exports folder, one slide per artboard in reading order, and return its path.
+- Each slide is a picture of the artboard with its text on top as PowerPoint text boxes (same font, size, colour, weight and alignment), so it looks like the canvas and the words stay editable. Text with rotation, gradients, outlines or shadows stays in the picture.
+- Speaker notes (from the slide strip or import_deck) become the slide notes. The slide size follows the first artboard (1920×1080 → 13.33 × 7.5 in).
+- text: "picture" makes picture-only slides (nothing editable, exactly as on the canvas).`,
+    input: z.object({
+      pageId: pageIdParam.optional(),
+      nodeIds: z.array(z.string()).optional().describe('Only these artboards, in this order. Omit for every artboard on the page.'),
+      text: z.enum(['editable', 'picture']).optional().describe('"editable" (default): text as text boxes. "picture": everything in the picture.'),
+      quality: z.enum(['standard', 'high']).optional().describe('Picture width: 2560 px (default) or 3840 px.'),
+    }),
+  },
   // ---- design system (OpenPaper fork extension) -----------------------------
   {
     name: 'get_design_system',

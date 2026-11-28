@@ -19,6 +19,7 @@ export * from './editing/placement.ts';
 export * from './export/jsx.ts';
 export * from './export/html.ts';
 export * from './deck/deck.ts';
+export * from './deck/pptx.ts';
 export * from './query/info.ts';
 export * from './query/find-nodes.ts';
 export * from './tokens/tokens.ts';

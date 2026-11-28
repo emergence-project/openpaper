@@ -73,3 +73,11 @@ Fork-only code is marked "OpenPaper fork extension" in comments and tool descrip
   - `save_component`, `insert_component`.
   - `draw_design_system`: an artboard with swatches, fonts, type sizes, spacing and radius (through `var(--token)`), text classes as samples, other class names and copies of the components.
 - Ideas taken from Design Studio AI (library of tokens, components and notes; capture a selection as a component; folder import; drawing the system); no code from it.
+
+## PowerPoint export
+
+- `export_pptx` and the slide strip's PowerPoint button write a page's artboards as a .pptx, one slide per artboard in reading order.
+- Each slide is a picture of the artboard with its text on top as PowerPoint text boxes: font, size, colour, weight, italics, underline, alignment, line height, letter spacing and sup/sub carry over, so the slide looks like the canvas and its words stay editable.
+- Text that PowerPoint can't draw the same way (rotated, gradient fill, outline, shadow, filters, ellipsis) stays in the picture. `text: "picture"` makes picture-only slides.
+- Speaker notes become slide notes. The slide size follows the first artboard (1920×1080 → 13.33 × 7.5 in).
+- Code: `packages/core/src/deck/pptx.ts` (the file, no new dependency: zipped with fflate), `packages/server/src/render/pptx-slide.ts` (reads the text in the render page), `pagePptx` in `deck-tools.ts`.

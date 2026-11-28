@@ -39,7 +39,7 @@ import {
 import { updateShader } from './shader-tools.ts';
 import { getKeyframes, setKeyframes } from './animation-tools.ts';
 import { getStylesheet, setStylesheet, updateClassStyles } from './stylesheet-tools.ts';
-import { exportDeck, importDeck } from './deck-tools.ts';
+import { exportDeck, exportPptx, importDeck } from './deck-tools.ts';
 
 const TOOL_TIMEOUT_MS = 60_000;
 
@@ -88,6 +88,7 @@ const HANDLERS: Record<string, (call: Call) => Promise<HandlerResult>> = {
   set_stylesheet: setStylesheet,
   import_deck: importDeck,
   export_deck: exportDeck,
+  export_pptx: exportPptx,
   update_class_styles: updateClassStyles,
   get_design_system: getDesignSystem,
   import_design_system: importDesignSystem,
@@ -175,6 +176,8 @@ export function summarize(name: string, args: Record<string, any>): string {
       return 'Imported slides';
     case 'export_deck':
       return 'Exported slides';
+    case 'export_pptx':
+      return 'Exported PowerPoint';
     case 'get_design_system':
       return 'Read the design system';
     case 'import_design_system':

@@ -3,6 +3,8 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, normalize, resolve, sep } from 'node:path';
 import {
   artboardSlideParts,
+  buildPptx,
+  type PptxSlide,
   collectImageUrls,
   DECK_SIZES,
   deckFiles,
@@ -279,19 +281,24 @@ function subtree(nodes: Record<string, NodeRecord>, id: string): NodeRecord[] {
   return out;
 }
 
+/** A page's artboards with a fixed size, in reading order: the slides. */
+function pageSlides(d: import('@openpaper/core').PaperDocument, rootId: string) {
+  const boards = d.nodes[rootId]!.children
+    .map((id) => d.nodes[id])
+    .filter((n): n is NodeRecord => !!n && n.component === 'Frame' && n.isVisible !== false)
+    .map((n) => ({ node: n, x: pxValue(n.styles.left) ?? 0, y: pxValue(n.styles.top) ?? 0, width: pxValue(n.styles.width) ?? 0, height: pxValue(n.styles.height) ?? 0 }))
+    .filter((b) => b.width > 0 && b.height > 0);
+  if (!boards.length) throw new ToolError('This page has no artboards with a fixed size. Each artboard is one slide.');
+  return deckReadingOrder(boards);
+}
+
 export async function exportDeck(call: Call): Promise<HandlerResult> {
   const live = liveOf(call);
   const d = live.doc;
   const pageId = resolvePageId(call, call.args.pageId as string | undefined);
   const page = d.pages[pageId]!;
   const reader = readerOf(d);
-  const boards = d.nodes[page.rootId]!.children
-    .map((id) => d.nodes[id])
-    .filter((n): n is NodeRecord => !!n && n.component === 'Frame' && n.isVisible !== false)
-    .map((n) => ({ node: n, x: pxValue(n.styles.left) ?? 0, y: pxValue(n.styles.top) ?? 0, width: pxValue(n.styles.width) ?? 0, height: pxValue(n.styles.height) ?? 0 }))
-    .filter((b) => b.width > 0 && b.height > 0);
-  if (!boards.length) throw new ToolError('This page has no artboards with a fixed size. Each artboard is one slide.');
-  const ordered = deckReadingOrder(boards);
+  const ordered = pageSlides(d, page.rootId);
   const first = ordered[0]!;
   const size = deckSizeFor(first.width, first.height);
   const target = DECK_SIZES[size];
@@ -367,3 +374,74 @@ export async function exportDeck(call: Call): Promise<HandlerResult> {
 }
 
 
+
+/**
+ * A page's artboards as a .pptx file: a picture of each artboard with its plain text as text boxes.
+ * Shared by the export_pptx tool and the editor's slide strip.
+ */
+export async function pagePptx(
+  render: Pick<import('../render/service.ts').RenderService, 'pptxSlide'>,
+  d: import('@openpaper/core').PaperDocument,
+  pageId: string,
+  opts: { nodeIds?: string[]; editableText?: boolean; quality?: 'standard' | 'high' } = {}
+): Promise<{ data: Uint8Array; slideIds: string[]; textBoxes: number; notes: number; warnings: string[] }> {
+  const page = d.pages[pageId]!;
+  let ordered = pageSlides(d, page.rootId);
+  if (opts.nodeIds?.length) {
+    const missing = opts.nodeIds.filter((id) => !ordered.some((b) => b.node.id === id));
+    if (missing.length) throw new ToolError(`Not artboards with a fixed size on this page: ${missing.join(', ')}.`);
+    ordered = opts.nodeIds.map((id) => ordered.find((b) => b.node.id === id)!);
+  }
+  if (ordered.length > MAX_SLIDES) throw new ToolError(`The page has ${ordered.length} slides; at most ${MAX_SLIDES} can be exported at once.`);
+  const editableText = opts.editableText !== false;
+  const maxWidth = opts.quality === 'high' ? 3840 : 2560;
+  const slides: PptxSlide[] = [];
+  const warnings: string[] = [];
+  let skipped = 0;
+  for (const b of ordered) {
+    try {
+      const shot = await render.pptxSlide(d, b.node.id, { editableText, maxWidth });
+      skipped += shot.skipped;
+      slides.push({ width: shot.width, height: shot.height, image: shot.image, texts: shot.texts, notes: b.node.attrs?.notes, name: b.node.label });
+    } catch (error) {
+      throw new ToolError(`Slide "${b.node.label}": ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  const first = ordered[0]!;
+  const odd = ordered.filter((b) => Math.abs(b.width / b.height - first.width / first.height) > 0.01).map((b) => b.node.label);
+  if (odd.length) warnings.push(`A PowerPoint file has one slide size (${first.width}×${first.height} here); these artboards are stretched to it: ${odd.slice(0, 10).join(', ')}.`);
+  if (skipped) warnings.push(`${skipped} text layer(s) with rotation, gradients, outlines, shadows or effects stay in the slide picture and are not editable.`);
+  return {
+    data: buildPptx(slides, { title: page.name }),
+    slideIds: ordered.map((b) => b.node.id),
+    textBoxes: slides.reduce((n, sl) => n + sl.texts.length, 0),
+    notes: slides.filter((sl) => sl.notes?.trim()).length,
+    warnings,
+  };
+}
+
+/** export_pptx: write the page's .pptx under the exports folder. */
+export async function exportPptx(call: Call): Promise<HandlerResult> {
+  const d = liveOf(call).doc;
+  const pageId = resolvePageId(call, call.args.pageId as string | undefined);
+  const name = safeFolderName(d.pages[pageId]!.name);
+  const out = await pagePptx(call.env.render, d, pageId, {
+    nodeIds: call.args.nodeIds as string[] | undefined,
+    editableText: call.args.text !== 'picture',
+    quality: call.args.quality as 'standard' | 'high' | undefined,
+  });
+  await mkdir(call.env.paths.exports, { recursive: true });
+  let path = join(call.env.paths.exports, `${name}.pptx`);
+  for (let n = 1; existsSync(path); n++) path = join(call.env.paths.exports, `${name} (${n}).pptx`);
+  await writeFile(path, out.data);
+  record(call, out.slideIds, 'read');
+  return {
+    data: {
+      filePath: path,
+      slides: out.slideIds.length,
+      editableTextBoxes: out.textBoxes,
+      notes: out.notes,
+      ...(out.warnings.length ? { warnings: out.warnings } : {}),
+    },
+  };
+}

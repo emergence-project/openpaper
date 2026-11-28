@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { strFromU8, unzipSync } from 'fflate';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -126,6 +127,21 @@ describe('slide decks', () => {
     expect(again.slides.map((s: { id: string }) => s.id)).toEqual(['cover', 'body']);
     const styles = body(await call('get_computed_styles', { fileId, nodeIds: [again.slides[0].nodeId] })).styles;
     expect(JSON.stringify(styles[again.slides[0].nodeId]).toLowerCase()).toContain('#1c2230');
+  });
+
+  it('exports the page as PowerPoint with text boxes and notes', async () => {
+    const out = body(await call('export_pptx', { fileId, pageId }));
+    expect(out.slides).toBe(2);
+    expect(out.notes).toBe(1);
+    expect(out.editableTextBoxes).toBeGreaterThanOrEqual(3);
+    const files = unzipSync(new Uint8Array(await readFile(out.filePath)));
+    const slide1 = strFromU8(files['ppt/slides/slide1.xml']!);
+    expect(slide1).toContain('<a:t>Hello</a:t>');
+    expect(slide1).toContain('typeface="Fraunces"');
+    expect(strFromU8(files['ppt/notesSlides/notesSlide1.xml']!)).toContain('slowly.');
+    expect(files['ppt/media/slide2.png']!.length).toBeGreaterThan(1000);
+    const pictures = body(await call('export_pptx', { fileId, pageId, text: 'picture' }));
+    expect(pictures.editableTextBoxes).toBe(0);
   });
 
   it('explains what it needs when the path is not a deck', async () => {
