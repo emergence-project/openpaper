@@ -164,6 +164,8 @@ export interface PaperDocument {
   keyframes?: KeyframesRecord[];
   /** Shared CSS (OpenPaper fork extension): every HTML import in this file reads it, so `class` names resolve without repeating a `<style>`. */
   stylesheet?: string;
+  /** Design system notes (OpenPaper fork extension): DESIGN.md-style prose agents read before designing. */
+  designNotes?: string;
   comments: Record<string, CommentThread>;
   /** People who wrote comments in this file (display names for comment tools). */
   users?: Record<string, CommentUser>;

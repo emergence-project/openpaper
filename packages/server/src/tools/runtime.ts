@@ -24,6 +24,7 @@ import {
   getTreeSummary,
 } from './read-tools.ts';
 import { createTokens, getTokens, setTokens } from './token-tools.ts';
+import { drawDesignSystem, getDesignSystem, importDesignSystem, insertComponentTool, saveComponentTool } from './design-tools.ts';
 import {
   createArtboard,
   deleteNodes,
@@ -88,6 +89,11 @@ const HANDLERS: Record<string, (call: Call) => Promise<HandlerResult>> = {
   import_deck: importDeck,
   export_deck: exportDeck,
   update_class_styles: updateClassStyles,
+  get_design_system: getDesignSystem,
+  import_design_system: importDesignSystem,
+  save_component: saveComponentTool,
+  insert_component: insertComponentTool,
+  draw_design_system: drawDesignSystem,
 };
 
 for (const name of TOOLS_BY_NAME.keys()) {
@@ -169,6 +175,16 @@ export function summarize(name: string, args: Record<string, any>): string {
       return 'Imported slides';
     case 'export_deck':
       return 'Exported slides';
+    case 'get_design_system':
+      return 'Read the design system';
+    case 'import_design_system':
+      return 'Imported a design system';
+    case 'save_component':
+      return `Saved component “${String(args.name ?? '')}”`;
+    case 'insert_component':
+      return `Inserted “${String(args.component ?? '')}”`;
+    case 'draw_design_system':
+      return 'Drew the design system';
     case 'finish_working_on_nodes':
       return 'Finished working';
     case 'export':

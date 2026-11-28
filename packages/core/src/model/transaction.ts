@@ -24,6 +24,8 @@ export interface Patch {
   keyframes?: KeyframesRecord[];
   /** Full replacement of the shared stylesheet. */
   stylesheet?: string;
+  /** Full replacement of the design system notes. */
+  designNotes?: string;
   comments?: { upsert: CommentThread[]; remove: string[] };
   /** Full replacement of the comment-author map. */
   users?: Record<string, CommentUser>;
@@ -40,6 +42,7 @@ export function isEmptyPatch(p: Patch): boolean {
     !p.tokens &&
     !p.keyframes &&
     p.stylesheet === undefined &&
+    p.designNotes === undefined &&
     !p.comments?.upsert.length &&
     !p.comments?.remove.length &&
     !p.users &&
@@ -66,6 +69,7 @@ export function applyPatch(doc: PaperDocument, patch: Patch): PaperDocument {
   if (patch.tokens) next.tokens = patch.tokens;
   if (patch.keyframes) next.keyframes = patch.keyframes;
   if (patch.stylesheet !== undefined) next.stylesheet = patch.stylesheet;
+  if (patch.designNotes !== undefined) next.designNotes = patch.designNotes;
   if (patch.comments) {
     const comments = { ...doc.comments };
     for (const id of patch.comments.remove) delete comments[id];
@@ -95,6 +99,7 @@ export interface DocReader {
   getTokens(): TokenRecord[];
   getKeyframes(): KeyframesRecord[];
   getStylesheet(): string;
+  getDesignNotes(): string;
   getThread(id: string): CommentThread | undefined;
   allThreads(): CommentThread[];
   allNodes(): Iterable<NodeRecord>;
@@ -110,6 +115,7 @@ export function readerOf(doc: PaperDocument): DocReader {
     getTokens: () => doc.tokens,
     getKeyframes: () => doc.keyframes ?? [],
     getStylesheet: () => doc.stylesheet ?? '',
+    getDesignNotes: () => doc.designNotes ?? '',
     getThread: (id) => doc.comments[id],
     allThreads: () => Object.values(doc.comments),
     allNodes: () => Object.values(doc.nodes),
@@ -141,6 +147,7 @@ export class Transaction implements DocReader {
   private tokensValue: TokenRecord[] | undefined;
   private keyframesValue: KeyframesRecord[] | undefined;
   private stylesheetValue: string | undefined;
+  private designNotesValue: string | undefined;
   private usersValue: Record<string, CommentUser> | undefined;
   private nameValue: string | undefined;
   private readonly counters: DocCounters;
@@ -176,6 +183,9 @@ export class Transaction implements DocReader {
   }
   getStylesheet(): string {
     return this.stylesheetValue ?? this.base.stylesheet ?? '';
+  }
+  getDesignNotes(): string {
+    return this.designNotesValue ?? this.base.designNotes ?? '';
   }
   getThread(id: string): CommentThread | undefined {
     if (this.touchedThreads.has(id)) return this.touchedThreads.get(id) ?? undefined;
@@ -249,6 +259,9 @@ export class Transaction implements DocReader {
   setStylesheet(css: string): void {
     this.stylesheetValue = css;
   }
+  setDesignNotes(text: string): void {
+    this.designNotesValue = text;
+  }
   putThread(thread: CommentThread): void {
     this.touchedThreads.set(thread.id, thread);
   }
@@ -279,6 +292,7 @@ export class Transaction implements DocReader {
       this.tokensValue !== undefined ||
       this.keyframesValue !== undefined ||
       this.stylesheetValue !== undefined ||
+      this.designNotesValue !== undefined ||
       this.usersValue !== undefined ||
       this.nameValue !== undefined ||
       this.counters.nodes !== this.base.counters.nodes ||
@@ -346,6 +360,10 @@ export class Transaction implements DocReader {
     if (this.stylesheetValue !== undefined) {
       patch.stylesheet = this.stylesheetValue;
       inverse.stylesheet = base.stylesheet ?? '';
+    }
+    if (this.designNotesValue !== undefined) {
+      patch.designNotes = this.designNotesValue;
+      inverse.designNotes = base.designNotes ?? '';
     }
     if (this.usersValue) {
       patch.users = this.usersValue;

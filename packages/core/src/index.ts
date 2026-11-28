@@ -29,3 +29,5 @@ export * from './figma/index.ts';
 export * from './animation/keyframes.ts';
 export * from './animation/lottie.ts';
 export * from './html/stylesheet.ts';
+export * from './tokens/css-tokens.ts';
+export * from './editing/components.ts';

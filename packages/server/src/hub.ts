@@ -40,6 +40,7 @@ interface Touched {
   tokens?: PaperDocument['tokens'];
   keyframes?: PaperDocument['keyframes'];
   stylesheet?: PaperDocument['stylesheet'];
+  designNotes?: PaperDocument['designNotes'];
   users?: PaperDocument['users'];
   name?: string;
 }
@@ -91,6 +92,7 @@ function touched(doc: PaperDocument, forward: Patch, inverse: Patch): Touched {
     tokens: either((p) => !!p.tokens) ? doc.tokens : undefined,
     keyframes: either((p) => !!p.keyframes) ? doc.keyframes : undefined,
     stylesheet: either((p) => p.stylesheet !== undefined) ? (doc.stylesheet ?? '') : undefined,
+    designNotes: either((p) => p.designNotes !== undefined) ? (doc.designNotes ?? '') : undefined,
     users: either((p) => !!p.users) ? doc.users : undefined,
     name: either((p) => p.meta?.name !== undefined) ? doc.name : undefined,
   };
@@ -110,6 +112,7 @@ function restrict(patch: Patch, kept: Patch): Patch {
   if (patch.tokens && kept.tokens) out.tokens = patch.tokens;
   if (patch.keyframes && kept.keyframes) out.keyframes = patch.keyframes;
   if (patch.stylesheet !== undefined && kept.stylesheet !== undefined) out.stylesheet = patch.stylesheet;
+  if (patch.designNotes !== undefined && kept.designNotes !== undefined) out.designNotes = patch.designNotes;
   if (patch.users && kept.users) out.users = patch.users;
   if (patch.meta) {
     out.meta = { ...patch.meta };
@@ -308,6 +311,7 @@ export class LiveDocument {
     if (patch.tokens && current.tokens === expected.tokens) filtered.tokens = patch.tokens;
     if (patch.keyframes && current.keyframes === expected.keyframes) filtered.keyframes = patch.keyframes;
     if (patch.stylesheet !== undefined && (current.stylesheet ?? '') === expected.stylesheet) filtered.stylesheet = patch.stylesheet;
+    if (patch.designNotes !== undefined && (current.designNotes ?? '') === expected.designNotes) filtered.designNotes = patch.designNotes;
     if (patch.users && current.users === expected.users) filtered.users = patch.users;
     if (patch.comments) {
       const unchanged = (id: string) => current.comments[id] === expected.comments.get(id);

@@ -23,6 +23,7 @@ import {
 } from './dom.ts';
 import { parseStyledFragment } from './stylesheet.ts';
 import { tablesToGrid } from './table.ts';
+import { listsToFlex } from './lists.ts';
 import { cleanSvgMarkup } from './svg.ts';
 
 /**
@@ -398,6 +399,7 @@ export function importHtml(html: string, opts: ImportOptions = {}): ImportResult
   const styled = parseStyledFragment(withSharedCss(html, opts.sharedCss));
   const warnings: string[] = [...styled.warnings];
   tablesToGrid(styled.nodes);
+  listsToFlex(styled.nodes);
   const keyframes = new Map(styled.keyframes.map((k) => [k.name, k]));
   const topLevel: Build[] = [];
   const rootCtx: Ctx = { inherited: pickInherited(styled.rootStyles), whiteSpace: whiteSpaceOf(styled.rootStyles, 'body', 'normal') };
