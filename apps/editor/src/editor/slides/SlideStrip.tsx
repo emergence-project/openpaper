@@ -3,6 +3,8 @@ import { Download, Loader2, Play, X } from 'lucide-react';
 import { getState, setState, toast, useEditor } from '../../state/store.ts';
 import { client, command } from '../../sync/session.ts';
 import { fitRect } from '../canvas/interactions.ts';
+import { SLIDE_LAYOUTS, type SlideLayout } from '@openpaper/core';
+import { Select } from '../../ui/Select.tsx';
 import { SlideFrame } from './SlideFrame.tsx';
 import './slides.css';
 import { moved, reorderPatches, setSlideView, slidesOf, useSlideView, type Slide } from './slides.ts';
@@ -100,6 +102,27 @@ export function SlideStrip() {
         <button className="op-btn" title="Presenter view: notes, next slide and timer here, the slides in a second window" disabled={!slides.length} onClick={() => startShow(true)}>
           Presenter view
         </button>
+        {!readOnly && (
+          <div style={{ width: 160, flex: 'none' }}>
+            <Select
+              value={'' as SlideLayout}
+              options={SLIDE_LAYOUTS.map((l) => ({ value: l.id, label: l.label }))}
+              placeholder="＋ Add slide"
+              aria-label="Add a slide from a layout"
+              onChange={(layout) => {
+                const s = getState();
+                if (!s.pageId) return;
+                void command<{ ids?: string[] }>({ type: 'addSlide', pageId: s.pageId, layout })
+                  .then((r) => {
+                    const id = r?.ids?.[0];
+                    const added = id ? slidesOf(getState().doc, getState().pageId).find((sl) => sl.id === id) : undefined;
+                    if (added) focusSlide(added);
+                  })
+                  .catch(() => {});
+              }}
+            />
+          </div>
+        )}
         <button
           className="op-btn"
           title="Download as PowerPoint: each slide is a picture with its text as editable text boxes, notes included"

@@ -2,7 +2,10 @@ import { existsSync, statSync } from 'node:fs';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, normalize, resolve, sep } from 'node:path';
 import {
+  addSlide,
   artboardSlideParts,
+  type SlideContent,
+  type SlideLayout,
   buildPptx,
   type PptxSlide,
   collectImageUrls,
@@ -444,4 +447,32 @@ export async function exportPptx(call: Call): Promise<HandlerResult> {
       ...(out.warnings.length ? { warnings: out.warnings } : {}),
     },
   };
+}
+
+/** add_slide: a slide from a layout, after the page's last slide. */
+export async function addSlideTool(call: Call): Promise<HandlerResult> {
+  const live = liveOf(call);
+  const pageId = resolvePageId(call, call.args.pageId as string | undefined);
+  const content = { ...((call.args.content as SlideContent | undefined) ?? {}) };
+  if (content.image) {
+    const url = /^(https?:|paper-asset:|\/media\/|data:)/.test(content.image) ? content.image : `paper-asset://${resolve(content.image).split(sep).join('/').replace(/^(?!\/)/, '/')}`;
+    const resolved = await call.env.assets.resolveAll([url]);
+    const hit = resolved.get(url);
+    content.image = hit ? hit.url : url;
+  }
+  let id = '';
+  try {
+    id = live.transact(call.actor, 'add_slide', (tx) => {
+      const slide = addSlide(tx, pageId, call.args.layout as SlideLayout, content);
+      const notes = String(call.args.notes ?? '').trim();
+      if (notes) tx.updateNode(slide, (n) => (n.attrs = { ...n.attrs, notes }));
+      return slide;
+    });
+  } catch (error) {
+    if (error instanceof OpError) throw new ToolError(error.message);
+    throw error;
+  }
+  record(call, [id], 'write');
+  const n = live.doc.nodes[id]!;
+  return { data: { nodeId: id, pageId, x: pxValue(n.styles.left), y: pxValue(n.styles.top), width: pxValue(n.styles.width), height: pxValue(n.styles.height) } };
 }

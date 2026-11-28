@@ -766,6 +766,41 @@ Returns one result per entry.`,
     }),
   },
   {
+    name: 'add_slide',
+    scope: 'file',
+    annotations: { destructiveHint: false },
+    description: `OpenPaper fork extension. Add a slide (an artboard) from a layout after the page's last slide, filled with your text. Colours and fonts come from the file's tokens when it has them (--ink, --accent, --paper, --font-display …), as var(--token), so slides follow the design system.
+Layouts and the content they read:
+- title: kicker, title, subtitle, footer · section: number, title, subtitle · agenda: title, items
+- content: kicker, title, subtitle, bullets · two-column: kicker, title, left {heading, bullets}, right {heading, bullets}
+- quote: quote, author · big-number: kicker, number, label, caption · image-text: kicker, title, bullets, image (URL or path) · closing: title, subtitle
+Fields left out show placeholder text; "" leaves an optional line out. Edit the result like any layers.`,
+    input: z.object({
+      layout: z.enum(['title', 'section', 'agenda', 'content', 'two-column', 'quote', 'big-number', 'image-text', 'closing']),
+      pageId: pageIdParam.optional(),
+      content: z
+        .object({
+          kicker: z.string().optional(),
+          title: z.string().optional(),
+          subtitle: z.string().optional(),
+          bullets: z.array(z.string()).optional(),
+          items: z.array(z.string()).optional(),
+          left: z.object({ heading: z.string().optional(), bullets: z.array(z.string()).optional() }).optional(),
+          right: z.object({ heading: z.string().optional(), bullets: z.array(z.string()).optional() }).optional(),
+          quote: z.string().optional(),
+          author: z.string().optional(),
+          number: z.string().optional(),
+          label: z.string().optional(),
+          caption: z.string().optional(),
+          footer: z.string().optional(),
+          image: z.string().optional(),
+        })
+        .optional()
+        .describe('Slide text; see the layouts above.'),
+      notes: z.string().optional().describe('Speaker notes.'),
+    }),
+  },
+  {
     name: 'export_pptx',
     scope: 'file',
     annotations: { readOnlyHint: true },

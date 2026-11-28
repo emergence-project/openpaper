@@ -1,6 +1,6 @@
 # OpenPaper MCP tools
 
-OpenPaper exposes 51 tools, compatible with Paper's MCP server (same names, parameters and response shapes).
+OpenPaper exposes 52 tools, compatible with Paper's MCP server (same names, parameters and response shapes).
 Generated from `packages/server/src/tools/definitions.ts` — do not edit by hand.
 
 - **Streamable HTTP:** `http://127.0.0.1:29880/mcp` (while OpenPaper is running)
@@ -624,6 +624,25 @@ OpenPaper fork extension. Write a page's artboards as a deck folder in the forma
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `pageId` | string |  | The page to operate on. Defaults to the page the user is viewing, which can change between calls — prefer passing explicit page ids. |
+| `fileId` | string | yes | The file to operate on. |
+
+## `add_slide`
+
+_File-scoped_
+
+OpenPaper fork extension. Add a slide (an artboard) from a layout after the page's last slide, filled with your text. Colours and fonts come from the file's tokens when it has them (--ink, --accent, --paper, --font-display …), as var(--token), so slides follow the design system.
+Layouts and the content they read:
+- title: kicker, title, subtitle, footer · section: number, title, subtitle · agenda: title, items
+- content: kicker, title, subtitle, bullets · two-column: kicker, title, left {heading, bullets}, right {heading, bullets}
+- quote: quote, author · big-number: kicker, number, label, caption · image-text: kicker, title, bullets, image (URL or path) · closing: title, subtitle
+Fields left out show placeholder text; "" leaves an optional line out. Edit the result like any layers.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `layout` | "title" \| "section" \| "agenda" \| "content" \| "two-column" \| "quote" \| "big-number" \| "image-text" \| "closing" | yes |  |
+| `pageId` | string |  | The page to operate on. Defaults to the page the user is viewing, which can change between calls — prefer passing explicit page ids. |
+| `content` | { kicker?: string, title?: string, subtitle?: string, bullets?: string[], items?: string[], left?: { heading?: string, bullets?: string[] }, right?: { heading?: string, bullets?: string[] }, quote?: string, author?: string, number?: string, label?: string, caption?: string, footer?: string, image?: string } |  | Slide text; see the layouts above. |
+| `notes` | string |  | Speaker notes. |
 | `fileId` | string | yes | The file to operate on. |
 
 ## `export_pptx`
