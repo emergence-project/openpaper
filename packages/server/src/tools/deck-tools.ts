@@ -285,7 +285,7 @@ function subtree(nodes: Record<string, NodeRecord>, id: string): NodeRecord[] {
 }
 
 /** A page's artboards with a fixed size, in reading order: the slides. */
-function pageSlides(d: import('@openpaper/core').PaperDocument, rootId: string) {
+export function pageSlides(d: import('@openpaper/core').PaperDocument, rootId: string) {
   const boards = d.nodes[rootId]!.children
     .map((id) => d.nodes[id])
     .filter((n): n is NodeRecord => !!n && n.component === 'Frame' && n.isVisible !== false)

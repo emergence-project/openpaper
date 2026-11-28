@@ -6,7 +6,7 @@ import { client } from '../../sync/session.ts';
 import { Select } from '../../ui/Select.tsx';
 import { useEscape } from '../../ui/useEscape.ts';
 
-type Format = 'png' | 'jpg' | 'webp' | 'svg' | 'pdf';
+type Format = 'png' | 'jpg' | 'webp' | 'svg' | 'pdf' | 'mp4' | 'webm';
 
 const FORMATS: { value: Format; label: string }[] = [
   { value: 'png', label: 'PNG' },
@@ -14,6 +14,9 @@ const FORMATS: { value: Format; label: string }[] = [
   { value: 'webp', label: 'WebP' },
   { value: 'svg', label: 'SVG (vector layers)' },
   { value: 'pdf', label: 'PDF' },
+  // OpenPaper fork extension: the layer's animation as a video (needs ffmpeg).
+  { value: 'mp4', label: 'MP4 video (animation)' },
+  { value: 'webm', label: 'WebM video (animation)' },
 ];
 const SCALES = [0.5, 1, 2, 3, 4].map((s) => ({ value: String(s), label: `${s}x` }));
 
@@ -48,7 +51,10 @@ export function ExportDialog() {
       for (const id of targets) {
         const node = doc.nodes[id];
         if (!node) continue;
-        const result = await client.request<{ mimeType: string; data: string }>('export.render', { fileId: doc.id, nodeId: id, format, scale });
+        const video = format === 'mp4' || format === 'webm';
+        const result = video
+          ? await client.request<{ mimeType: string; data: string }>('export.video', { fileId: doc.id, nodeIds: [id], format, scale })
+          : await client.request<{ mimeType: string; data: string }>('export.render', { fileId: doc.id, nodeId: id, format, scale });
         const suffix = format === 'pdf' || format === 'svg' || scale === 1 ? '' : `@${scale}x`;
         download(result.data, result.mimeType, `${displayName(node)}${suffix}.${format}`);
       }

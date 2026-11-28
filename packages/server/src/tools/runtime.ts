@@ -41,6 +41,7 @@ import { getKeyframes, setKeyframes } from './animation-tools.ts';
 import { getStylesheet, setStylesheet, updateClassStyles } from './stylesheet-tools.ts';
 import { addScreenTool, setPrototypeLinkTool } from './app-tools.ts';
 import { addSlideTool, exportDeck, exportPptx, importDeck } from './deck-tools.ts';
+import { exportVideo } from './video-tools.ts';
 
 const TOOL_TIMEOUT_MS = 60_000;
 
@@ -90,6 +91,7 @@ const HANDLERS: Record<string, (call: Call) => Promise<HandlerResult>> = {
   import_deck: importDeck,
   export_deck: exportDeck,
   export_pptx: exportPptx,
+  export_video: exportVideo,
   add_slide: addSlideTool,
   add_screen: addScreenTool,
   set_prototype_link: setPrototypeLinkTool,
@@ -182,6 +184,8 @@ export function summarize(name: string, args: Record<string, any>): string {
       return 'Exported slides';
     case 'export_pptx':
       return 'Exported PowerPoint';
+    case 'export_video':
+      return 'Exported a video';
     case 'add_slide':
       return 'Added a slide';
     case 'add_screen':

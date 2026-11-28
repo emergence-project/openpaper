@@ -39,6 +39,7 @@ import { MCP_PATH } from './paths.ts';
 import type { OriginPolicy } from './security.ts';
 import type { ToolEnv } from './tools/context.ts';
 import { pagePptx } from './tools/deck-tools.ts';
+import { videoBytes, videoTargets } from './tools/video-tools.ts';
 import type { EditorConnection } from './views.ts';
 import { VERSION } from './version.ts';
 
@@ -299,6 +300,18 @@ export function createSyncServer({ env, policy, mcpLaunch, agents, agentSettings
           slides: out.slideIds.length,
           warnings: out.warnings,
         };
+      }
+      case 'export.video': {
+        // OpenPaper fork extension: video download (export dialog and slide strip).
+        const live = await env.hub.get(String(params.fileId));
+        const format = params.format === 'webm' ? 'webm' : 'mp4';
+        const ids = videoTargets(live.doc, String(params.pageId), params.nodeIds as string[] | undefined);
+        const out = await videoBytes(env.render, live.doc, ids, {
+          format,
+          ...(Number(params.scale) ? { scale: Number(params.scale) } : {}),
+          ...(Number(params.durationMs) ? { durationMs: Number(params.durationMs) } : {}),
+        });
+        return { mimeType: `video/${format}`, data: out.data.toString('base64'), seconds: out.result.durationMs / 1000, artboards: out.result.boards.length };
       }
       case 'fonts.css':
         return env.fonts.cssUrls((params?.families as string[]) ?? []);

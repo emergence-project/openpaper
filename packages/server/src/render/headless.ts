@@ -206,7 +206,7 @@ async function waitForAssetsInPage(timeoutMs: number): Promise<void> {
  * null shows the settled design (finite animations at their end, loops removed, the first frame
  * of SVG animations and videos, Lottie at its settled frame).
  */
-async function settleAnimationsInPage(time: number | null): Promise<void> {
+export async function settleAnimationsInPage(time: number | null): Promise<void> {
   for (const a of document.getAnimations()) {
     try {
       if (time !== null) {
