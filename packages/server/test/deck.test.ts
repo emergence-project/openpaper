@@ -129,6 +129,15 @@ describe('slide decks', () => {
     expect(JSON.stringify(styles[again.slides[0].nodeId]).toLowerCase()).toContain('#1c2230');
   });
 
+  it('adds a slide from a layout with the deck tokens', async () => {
+    const r = body(await call('add_slide', { fileId, pageId, layout: 'content', content: { title: 'Next steps', bullets: ['Ship it'] }, notes: 'Short.' }));
+    expect(r.width).toBe(1920);
+    const jsx = JSON.stringify(body(await call('get_jsx', { fileId, nodeId: r.nodeId, format: 'inline-styles' })));
+    expect(jsx).toContain('Next steps');
+    expect(jsx).toContain('var(--ink)');
+    await call('delete_nodes', { fileId, nodeIds: [r.nodeId] });
+  });
+
   it('exports the page as PowerPoint with text boxes and notes', async () => {
     const out = body(await call('export_pptx', { fileId, pageId }));
     expect(out.slides).toBe(2);

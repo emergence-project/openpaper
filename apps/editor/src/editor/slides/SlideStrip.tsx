@@ -1,18 +1,30 @@
-import { useEffect, useState } from 'react';
-import { Download, Loader2, Play, X } from 'lucide-react';
-import { getState, setState, toast, useEditor } from '../../state/store.ts';
-import { client, command } from '../../sync/session.ts';
-import { fitRect } from '../canvas/interactions.ts';
-import { SlideFrame } from './SlideFrame.tsx';
-import './slides.css';
-import { moved, reorderPatches, setSlideView, slidesOf, useSlideView, type Slide } from './slides.ts';
+import { useEffect, useState } from "react";
+import { Download, Loader2, Play, X } from "lucide-react";
+import { getState, setState, toast, useEditor } from "../../state/store.ts";
+import { client, command } from "../../sync/session.ts";
+import { fitRect } from "../canvas/interactions.ts";
+import { SLIDE_LAYOUTS, type SlideLayout } from "@openpaper/core";
+import { Select } from "../../ui/Select.tsx";
+import { SlideFrame } from "./SlideFrame.tsx";
+import "./slides.css";
+import {
+  moved,
+  reorderPatches,
+  setSlideView,
+  slidesOf,
+  useSlideView,
+  type Slide,
+} from "./slides.ts";
 
 const THUMB_HEIGHT = 84;
 
 /** Zoom the canvas to a slide and select it. */
 export function focusSlide(slide: Slide) {
   setState({ selection: [slide.id] });
-  fitRect({ x: slide.x, y: slide.y, width: slide.width, height: slide.height }, 50);
+  fitRect(
+    { x: slide.x, y: slide.y, width: slide.width, height: slide.height },
+    50,
+  );
 }
 
 /** Start the show at the selected slide (or the first). */
@@ -21,7 +33,16 @@ export function startShow(presenter = false) {
   const slides = slidesOf(s.doc, s.pageId);
   if (!slides.length) return;
   const selected = s.selection[0];
-  const index = Math.max(0, slides.findIndex((sl) => sl.id === selected || (selected && s.doc?.nodes[selected] && isInside(s.doc.nodes, selected, sl.id))));
+  const index = Math.max(
+    0,
+    slides.findIndex(
+      (sl) =>
+        sl.id === selected ||
+        (selected &&
+          s.doc?.nodes[selected] &&
+          isInside(s.doc.nodes, selected, sl.id)),
+    ),
+  );
   setSlideView({ show: { index, presenter, startedAt: Date.now() } });
 }
 
@@ -29,13 +50,20 @@ export function startShow(presenter = false) {
 async function downloadPptx(): Promise<void> {
   const s = getState();
   if (!s.doc || !s.pageId) return;
-  const name = (s.doc.pages[s.pageId]?.name || 'Slides').replace(/[/\\:*?"<>|]/g, '_');
-  const out = await client.request<{ mimeType: string; data: string; warnings: string[] }>('export.pptx', { fileId: s.doc.id, pageId: s.pageId });
+  const name = (s.doc.pages[s.pageId]?.name || "Slides").replace(
+    /[/\\:*?"<>|]/g,
+    "_",
+  );
+  const out = await client.request<{
+    mimeType: string;
+    data: string;
+    warnings: string[];
+  }>("export.pptx", { fileId: s.doc.id, pageId: s.pageId });
   const binary = atob(out.data);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   const url = URL.createObjectURL(new Blob([bytes], { type: out.mimeType }));
-  const a = document.createElement('a');
+  const a = document.createElement("a");
   a.href = url;
   a.download = `${name}.pptx`;
   document.body.append(a);
@@ -45,8 +73,13 @@ async function downloadPptx(): Promise<void> {
   if (out.warnings.length) toast(out.warnings[0]!, 6000);
 }
 
-function isInside(nodes: Record<string, { parentId: string | null }>, id: string, ancestor: string): boolean {
-  for (let at: string | null = id; at; at = nodes[at]?.parentId ?? null) if (at === ancestor) return true;
+function isInside(
+  nodes: Record<string, { parentId: string | null }>,
+  id: string,
+  ancestor: string,
+): boolean {
+  for (let at: string | null = id; at; at = nodes[at]?.parentId ?? null)
+    if (at === ancestor) return true;
   return false;
 }
 
@@ -61,9 +94,14 @@ export function SlideStrip() {
   const [dropAt, setDropAt] = useState<number | null>(null);
   const [exporting, setExporting] = useState(false);
   const slides = strip ? slidesOf(doc, pageId) : [];
-  const current = slides.find((sl) => selection.some((id) => doc?.nodes[id] && isInside(doc.nodes, id, sl.id)));
-  const [notes, setNotes] = useState(current?.notes ?? '');
-  useEffect(() => setNotes(current?.notes ?? ''), [current?.id, current?.notes]);
+  const current = slides.find((sl) =>
+    selection.some((id) => doc?.nodes[id] && isInside(doc.nodes, id, sl.id)),
+  );
+  const [notes, setNotes] = useState(current?.notes ?? "");
+  useEffect(
+    () => setNotes(current?.notes ?? ""),
+    [current?.id, current?.notes],
+  );
 
   if (!strip) return null;
 
@@ -74,10 +112,10 @@ export function SlideStrip() {
       const order = moved(
         slides.map((s) => s.id),
         dragFrom,
-        target
+        target,
       );
       const updates = reorderPatches(slides, order);
-      if (updates.length) void command({ type: 'updateStyles', updates });
+      if (updates.length) void command({ type: "updateStyles", updates });
     }
     setDragFrom(null);
     setDropAt(null);
@@ -85,21 +123,63 @@ export function SlideStrip() {
 
   const saveNotes = () => {
     if (!current || readOnly || notes === current.notes) return;
-    void command({ type: 'setNotes', nodeId: current.id, notes });
+    void command({ type: "setNotes", nodeId: current.id, notes });
   };
 
   return (
     <div className="op-slide-strip" data-op-ui="slides">
       <div className="op-slide-strip-head">
         <span className="op-label">
-          Slides{slides.length ? ` · ${slides.length}` : ''}
+          Slides{slides.length ? ` · ${slides.length}` : ""}
         </span>
-        <button className="op-btn" title="Present from the selected slide (Mod+Enter)" disabled={!slides.length} onClick={() => startShow(false)}>
+        <button
+          className="op-btn"
+          title="Present from the selected slide (Mod+Enter)"
+          disabled={!slides.length}
+          onClick={() => startShow(false)}
+        >
           <Play size={13} /> Present
         </button>
-        <button className="op-btn" title="Presenter view: notes, next slide and timer here, the slides in a second window" disabled={!slides.length} onClick={() => startShow(true)}>
+        <button
+          className="op-btn"
+          title="Presenter view: notes, next slide and timer here, the slides in a second window"
+          disabled={!slides.length}
+          onClick={() => startShow(true)}
+        >
           Presenter view
         </button>
+        {!readOnly && (
+          <div style={{ width: 160, flex: "none" }}>
+            <Select
+              value={"" as SlideLayout}
+              options={SLIDE_LAYOUTS.map((l) => ({
+                value: l.id,
+                label: l.label,
+              }))}
+              placeholder="＋ Add slide"
+              aria-label="Add a slide from a layout"
+              onChange={(layout) => {
+                const s = getState();
+                if (!s.pageId) return;
+                void command<{ ids?: string[] }>({
+                  type: "addSlide",
+                  pageId: s.pageId,
+                  layout,
+                })
+                  .then((r) => {
+                    const id = r?.ids?.[0];
+                    const added = id
+                      ? slidesOf(getState().doc, getState().pageId).find(
+                          (sl) => sl.id === id,
+                        )
+                      : undefined;
+                    if (added) focusSlide(added);
+                  })
+                  .catch(() => {});
+              }}
+            />
+          </div>
+        )}
         <button
           className="op-btn"
           title="Download as PowerPoint: each slide is a picture with its text as editable text boxes, notes included"
@@ -107,32 +187,55 @@ export function SlideStrip() {
           onClick={() => {
             setExporting(true);
             downloadPptx()
-              .catch((error: unknown) => toast(error instanceof Error ? error.message : String(error), 6000))
+              .catch((error: unknown) =>
+                toast(
+                  error instanceof Error ? error.message : String(error),
+                  6000,
+                ),
+              )
               .finally(() => setExporting(false));
           }}
         >
-          {exporting ? <Loader2 size={13} className="op-spin" /> : <Download size={13} />} PowerPoint
+          {exporting ? (
+            <Loader2 size={13} className="op-spin" />
+          ) : (
+            <Download size={13} />
+          )}{" "}
+          PowerPoint
         </button>
-        <button className="op-icon-btn" title="Close slides" style={{ marginLeft: 'auto' }} onClick={() => setSlideView({ strip: false })}>
+        <button
+          className="op-icon-btn"
+          title="Close slides"
+          style={{ marginLeft: "auto" }}
+          onClick={() => setSlideView({ strip: false })}
+        >
           <X size={14} />
         </button>
       </div>
       <div className="op-slide-strip-body">
-        <div className="op-slide-list" onDragOver={(e) => e.preventDefault()} onDrop={() => drop(slides.length)}>
-          {slides.length === 0 && <div className="op-label">No artboards on this page. Each artboard is one slide.</div>}
+        <div
+          className="op-slide-list"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={() => drop(slides.length)}
+        >
+          {slides.length === 0 && (
+            <div className="op-label">
+              No artboards on this page. Each artboard is one slide.
+            </div>
+          )}
           {slides.map((sl, i) => {
             const scale = THUMB_HEIGHT / sl.height;
             return (
               <div
                 key={sl.id}
-                className={`op-slide-thumb${current?.id === sl.id ? ' active' : ''}${dropAt === i ? ' drop-before' : ''}`}
+                className={`op-slide-thumb${current?.id === sl.id ? " active" : ""}${dropAt === i ? " drop-before" : ""}`}
                 draggable={!readOnly}
                 title={`${i + 1}. ${sl.name}`}
                 onClick={() => focusSlide(sl)}
                 onDoubleClick={() => (focusSlide(sl), startShow(false))}
                 onDragStart={(e) => {
                   setDragFrom(i);
-                  e.dataTransfer.effectAllowed = 'move';
+                  e.dataTransfer.effectAllowed = "move";
                 }}
                 onDragEnd={() => (setDragFrom(null), setDropAt(null))}
                 onDragOver={(e) => {
@@ -147,16 +250,27 @@ export function SlideStrip() {
                 }}
               >
                 <span className="op-slide-num">{i + 1}</span>
-                <SlideFrame id={sl.id} width={sl.width} height={sl.height} scale={scale} />
+                <SlideFrame
+                  id={sl.id}
+                  width={sl.width}
+                  height={sl.height}
+                  scale={scale}
+                />
               </div>
             );
           })}
         </div>
         <label className="op-slide-notes">
-          <span className="op-label">{current ? `Notes · ${slides.indexOf(current) + 1}` : 'Notes'}</span>
+          <span className="op-label">
+            {current ? `Notes · ${slides.indexOf(current) + 1}` : "Notes"}
+          </span>
           <textarea
             className="op-input"
-            placeholder={current ? 'Speaker notes for this slide' : 'Select a slide to write its notes'}
+            placeholder={
+              current
+                ? "Speaker notes for this slide"
+                : "Select a slide to write its notes"
+            }
             disabled={!current || readOnly}
             value={notes}
             onChange={(e) => setNotes(e.currentTarget.value)}

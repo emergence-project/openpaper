@@ -184,3 +184,6 @@
   font-variant-numeric: tabular-nums;
   margin-right: auto;
 }
+.op-slide-strip-head > .op-label {
+  white-space: nowrap;
+}

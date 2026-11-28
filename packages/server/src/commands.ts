@@ -8,6 +8,7 @@ import {
   findFreeSpot,
   FREEFORM_DISPLAY,
   importHtml,
+  addSlide,
   insertComponent,
   insertImported,
   saveComponent,
@@ -263,6 +264,8 @@ export async function executeCommand(
         });
         return {};
       }
+      case 'addSlide':
+        return { ids: [addSlide(tx, cmd.pageId, cmd.layout)] };
       case 'setStylesheet': {
         const css = String(cmd.css ?? '');
         if (css.length > 200_000) throw new OpError('The shared stylesheet is too long (at most 200,000 characters)');
@@ -516,6 +519,8 @@ function labelFor(cmd: EditorCommand): string {
       return 'Change playback';
     case 'setNotes':
       return 'Edit speaker notes';
+    case 'addSlide':
+      return 'Add slide';
     case 'setStylesheet':
       return 'Edit shared styles';
     case 'setDesignNotes':
