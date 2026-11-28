@@ -143,7 +143,7 @@ Don't put node ids in messages to the user — refer to layers by name or by wha
 ### Mixed styles
 A text element is one paragraph that wraps as a whole. To style part of it — a bold word, a link, a coloured phrase — wrap that part in a <span> (or <b>, <i>, <u>, <a>, <code>) with inline styles; don't split the paragraph into separate text layers in a flex row:
 \`<p style="font-size: 14px; line-height: 20px; color: #555">I share prompts via <a style="font-weight: 600; color: #111; text-decoration: underline">@geek updates</a> on Instagram.</p>\`
-- Spans can change color, font family, size, weight, style, letter-spacing, text decoration, text-transform and background color. Line height, alignment and width belong to the paragraph.
+- Spans can change color, font family, size, weight, style, letter-spacing, text decoration, text-transform, background color and vertical-align (<sup>, <sub>). Line height, alignment and width belong to the paragraph.
 - get_node_info lists the styled parts as textRuns. set_text_content with runs rewrites them; plain textContent removes them. update_styles on the node changes the paragraph and leaves the parts' overrides alone.
 
 ## Importing from Figma

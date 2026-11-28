@@ -276,3 +276,32 @@ describe('tables become grids (fork extension)', () => {
     expect(a!.styles.gridRow).toBe('2');
   });
 });
+
+describe('superscript and subscript (fork extension)', () => {
+  it('keeps <sup> and <sub> as raised and lowered runs', () => {
+    const t = importHtml('<p style="font-size:20px">H<sub>2</sub>O and mc<sup style="color:red">2</sup></p>').roots[0]!;
+    expect(t.component).toBe('Text');
+    expect(t.textValue).toBe('H2O and mc2');
+    expect(t.textRuns).toEqual([
+      { text: 'H' },
+      { text: '2', styles: { verticalAlign: 'sub', fontSize: 'smaller' } },
+      { text: 'O and mc' },
+      { text: '2', styles: { verticalAlign: 'super', fontSize: 'smaller', color: 'red' } },
+    ]);
+  });
+
+  it('keeps vertical-align from a class on a span (footnote marks)', () => {
+    const t = importHtml('<style>.ref { font-size: 0.7em; vertical-align: super }</style><p>능력<span class="ref">1</span></p>').roots[0]!;
+    expect(t.textRuns?.[1]).toEqual({ text: '1', styles: { fontSize: '0.7em', verticalAlign: 'super' } });
+  });
+
+  it('round-trips through HTML export', () => {
+    const doc = createDocument({ name: 'Sup' });
+    const rootId = doc.pages[doc.pageList[0]!.id]!.rootId;
+    const tx = new Transaction(doc);
+    const { topLevelIds } = insertImported(tx, importHtml('<p>E = mc<sup>2</sup></p>').roots, rootId, 'insert-children');
+    const reader = readerOf(tx.commit().doc);
+    const again = importHtml(nodesToHtml(reader, topLevelIds)).roots[0]!;
+    expect(again.textRuns?.[1]?.styles?.verticalAlign).toBe('super');
+  });
+});
