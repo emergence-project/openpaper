@@ -187,3 +187,38 @@
 .op-slide-strip-head > .op-label {
   white-space: nowrap;
 }
+
+/* OpenPaper fork extension: video timeline in the slide strip. */
+.op-slide-scene {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 10px;
+  white-space: nowrap;
+  max-width: calc(100% - 28px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.op-scene-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
+}
+.op-scene-editor textarea {
+  flex: 1;
+  min-height: 48px;
+  resize: none;
+  font: inherit;
+  font-size: 12px;
+}
+.op-slide-side-tabs {
+  display: flex;
+  gap: 2px;
+}

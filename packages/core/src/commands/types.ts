@@ -3,6 +3,7 @@ import type { PageListItem, TextRun, TokenRecord } from '../model/types.ts';
 import type { SlideLayout } from '../deck/layouts.ts';
 import type { ScreenTemplate } from '../deck/screens.ts';
 import type { CardFormat, CardTemplate } from '../deck/cards.ts';
+import type { SceneTransition } from '../deck/timeline.ts';
 
 /** Style patch: `null` / `""` removes a property; numbers get `px` where CSS expects lengths. */
 export type StyleInput = Record<string, string | number | null>;
@@ -55,6 +56,8 @@ export type EditorCommand =
   | { type: 'setLink'; nodeIds: string[]; target: string | null }
   | { type: 'addCard'; pageId: string; template: CardTemplate; format?: CardFormat }
   | { type: 'setFieldTheme'; theme: string }
+  | { type: 'setScene'; nodeIds: string[]; ms?: number | null; transition?: SceneTransition; caption?: string }
+  | { type: 'setSoundtrack'; pageId: string; url: string | null }
   | { type: 'setStylesheet'; css: string }
   | { type: 'setDesignNotes'; text: string }
   | { type: 'saveComponent'; nodeId: string; name: string; width?: number; height?: number }

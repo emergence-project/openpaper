@@ -41,6 +41,7 @@ import { getKeyframes, setKeyframes } from './animation-tools.ts';
 import { getStylesheet, setStylesheet, updateClassStyles } from './stylesheet-tools.ts';
 import { addScreenTool, setPrototypeLinkTool } from './app-tools.ts';
 import { addCardsTool, setFieldThemeTool } from './card-tools.ts';
+import { getTimelineTool, setTimelineTool } from './timeline-tools.ts';
 import { addSlideTool, exportDeck, exportPptx, importDeck } from './deck-tools.ts';
 import { exportVideo } from './video-tools.ts';
 
@@ -97,6 +98,8 @@ const HANDLERS: Record<string, (call: Call) => Promise<HandlerResult>> = {
   add_screen: addScreenTool,
   add_cards: addCardsTool,
   set_field_theme: setFieldThemeTool,
+  get_timeline: getTimelineTool,
+  set_timeline: setTimelineTool,
   set_prototype_link: setPrototypeLinkTool,
   update_class_styles: updateClassStyles,
   get_design_system: getDesignSystem,
@@ -197,6 +200,10 @@ export function summarize(name: string, args: Record<string, any>): string {
       return 'Added cards';
     case 'set_field_theme':
       return 'Applied a field theme';
+    case 'get_timeline':
+      return 'Read the timeline';
+    case 'set_timeline':
+      return 'Edited the timeline';
     case 'set_prototype_link':
       return 'Linked screens';
     case 'get_design_system':

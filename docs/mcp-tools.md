@@ -1,6 +1,6 @@
 # OpenPaper MCP tools
 
-OpenPaper exposes 57 tools, compatible with Paper's MCP server (same names, parameters and response shapes).
+OpenPaper exposes 59 tools, compatible with Paper's MCP server (same names, parameters and response shapes).
 Generated from `packages/server/src/tools/definitions.ts` — do not edit by hand.
 
 - **Streamable HTTP:** `http://127.0.0.1:29880/mcp` (while OpenPaper is running)
@@ -696,6 +696,33 @@ OpenPaper fork extension. Set the file's tokens to a field theme for cards and s
 | `theme` | "quantum" \| "semiconductor" \| "quant" \| "ml" | yes |  |
 | `fileId` | string | yes | The file to operate on. |
 
+## `get_timeline`
+
+_File-scoped · readOnly_
+
+OpenPaper fork extension. The page's video timeline: its scenes (artboards in slide order) with length ("auto" = the scene's own animation, or 3 s when still), the transition into each and its caption, and the soundtrack.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `pageId` | string |  | The page to operate on. Defaults to the page the user is viewing, which can change between calls — prefer passing explicit page ids. |
+| `fileId` | string | yes | The file to operate on. |
+
+## `set_timeline`
+
+_File-scoped_
+
+OpenPaper fork extension. Edit the page's video timeline; export_video and the slide strip's Video button follow it.
+- scenes: per artboard, seconds (0.3–60, null = auto), transition into it (cut, fade, fade-black, slide-left, slide-up, wipe, zoom; 0.5 s) and caption (a subtitle at the bottom; "" removes it). Only the fields you send change.
+- soundtrack: a local audio file (MP3, M4A, WAV, OGG, AAC) or /media/ URL, played from the start, cut to the video and faded out; null removes it.
+- Scene order is the slide order (reading order on the canvas).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `pageId` | string |  | The page to operate on. Defaults to the page the user is viewing, which can change between calls — prefer passing explicit page ids. |
+| `scenes` | { nodeId: string, seconds?: number \| null, transition?: "cut" \| "fade" \| "fade-black" \| "slide-left" \| "slide-up" \| "wipe" \| "zoom", caption?: string }[] |  |  |
+| `soundtrack` | string \| null |  | Audio file path or /media/ URL; null removes it. |
+| `fileId` | string | yes | The file to operate on. |
+
 ## `set_prototype_link`
 
 _File-scoped_
@@ -731,6 +758,7 @@ _File-scoped · readOnly_
 OpenPaper fork extension. Record artboards as one video (MP4 or WebM) under the exports folder and return its path. Needs ffmpeg on the computer.
 - Each artboard plays its animations (CSS animations and transitions in write_html, SVG animations, videos, Lottie) for their own length: finite ones to their end, endless loops for one cycle. An artboard with no animation is held for 3 s. durationMs sets one length for every artboard.
 - Artboards follow one another in the given order, or in reading order for a whole page (a slide deck becomes a video). Artboards of another size are fitted into the first one's frame.
+- For a whole page it follows the page's timeline (set_timeline): scene lengths, transitions, captions and the soundtrack.
 - Frames are captured one by one at fixed moments, so the motion is smooth. Shaders stay still.
 
 | Parameter | Type | Required | Description |

@@ -6,6 +6,7 @@ import { fitRect } from '../canvas/interactions.ts';
 import { SLIDE_LAYOUTS, type SlideLayout } from '@openpaper/core';
 import { Select } from '../../ui/Select.tsx';
 import { SlideFrame } from './SlideFrame.tsx';
+import { SceneEditor, sceneLabel, Soundtrack, useTimeline } from './ScenePanel.tsx';
 import './slides.css';
 import { moved, reorderPatches, setSlideView, slidesOf, useSlideView, type Slide } from './slides.ts';
 
@@ -80,6 +81,8 @@ export function SlideStrip() {
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
   const [exporting, setExporting] = useState<'' | 'pptx' | 'video'>('');
+  const [side, setSide] = useState<'notes' | 'scene'>('notes');
+  const timeline = useTimeline();
   const slides = strip ? slidesOf(doc, pageId) : [];
   const current = slides.find((sl) => selection.some((id) => doc?.nodes[id] && isInside(doc.nodes, id, sl.id)));
   const [notes, setNotes] = useState(current?.notes ?? '');
@@ -156,7 +159,7 @@ export function SlideStrip() {
         </button>
         <button
           className="op-btn"
-          title="Download as an MP4 video: the slides in order, each playing its animation (a still slide shows for 3 s). Needs ffmpeg."
+          title="Download as an MP4 video: the slides in order, with the Scene settings (length, transition, caption) and the music. A still slide shows for 3 s unless set. Needs ffmpeg."
           disabled={!slides.length || !!exporting}
           onClick={() => {
             setExporting('video');
@@ -167,6 +170,7 @@ export function SlideStrip() {
         >
           {exporting === 'video' ? <Loader2 size={13} className="op-spin" /> : <Film size={13} />} Video
         </button>
+        <Soundtrack readOnly={readOnly} />
         <button className="op-icon-btn" title="Close slides" style={{ marginLeft: 'auto' }} onClick={() => setSlideView({ strip: false })}>
           <X size={14} />
         </button>
@@ -181,7 +185,7 @@ export function SlideStrip() {
                 key={sl.id}
                 className={`op-slide-thumb${current?.id === sl.id ? ' active' : ''}${dropAt === i ? ' drop-before' : ''}`}
                 draggable={!readOnly}
-                title={`${i + 1}. ${sl.name}`}
+                title={`${i + 1}. ${sl.name}${side === 'scene' ? ` · ${sceneLabel(timeline, sl.id, i)}` : ''}`}
                 onClick={() => focusSlide(sl)}
                 onDoubleClick={() => (focusSlide(sl), startShow(false))}
                 onDragStart={(e) => {
@@ -202,21 +206,34 @@ export function SlideStrip() {
               >
                 <span className="op-slide-num">{i + 1}</span>
                 <SlideFrame id={sl.id} width={sl.width} height={sl.height} scale={scale} />
+                {side === 'scene' && <span className="op-slide-scene">{sceneLabel(timeline, sl.id, i)}</span>}
               </div>
             );
           })}
         </div>
-        <label className="op-slide-notes">
-          <span className="op-label">{current ? `Notes · ${slides.indexOf(current) + 1}` : 'Notes'}</span>
-          <textarea
-            className="op-input"
-            placeholder={current ? 'Speaker notes for this slide' : 'Select a slide to write its notes'}
-            disabled={!current || readOnly}
-            value={notes}
-            onChange={(e) => setNotes(e.currentTarget.value)}
-            onBlur={saveNotes}
-          />
-        </label>
+        <div className="op-slide-notes">
+          <div className="op-slide-side-tabs" role="tablist">
+            <button role="tab" aria-selected={side === 'notes'} className={`op-tab${side === 'notes' ? ' active' : ''}`} onClick={() => setSide('notes')}>
+              {current && side === 'notes' ? `Notes · ${slides.indexOf(current) + 1}` : 'Notes'}
+            </button>
+            <button role="tab" aria-selected={side === 'scene'} className={`op-tab${side === 'scene' ? ' active' : ''}`} title="Video: length, transition and caption of each slide" onClick={() => setSide('scene')}>
+              {current && side === 'scene' ? `Scene · ${slides.indexOf(current) + 1}` : 'Scene'}
+            </button>
+          </div>
+          {side === 'notes' ? (
+            <textarea
+              className="op-input"
+              aria-label="Speaker notes"
+              placeholder={current ? 'Speaker notes for this slide' : 'Select a slide to write its notes'}
+              disabled={!current || readOnly}
+              value={notes}
+              onChange={(e) => setNotes(e.currentTarget.value)}
+              onBlur={saveNotes}
+            />
+          ) : (
+            <SceneEditor nodeId={current?.id} index={current ? slides.indexOf(current) : 0} readOnly={readOnly} />
+          )}
+        </div>
       </div>
     </div>
   );

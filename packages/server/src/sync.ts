@@ -39,7 +39,7 @@ import { MCP_PATH } from './paths.ts';
 import type { OriginPolicy } from './security.ts';
 import type { ToolEnv } from './tools/context.ts';
 import { pagePptx } from './tools/deck-tools.ts';
-import { videoBytes, videoTargets } from './tools/video-tools.ts';
+import { timelineOptions, videoBytes, videoTargets } from './tools/video-tools.ts';
 import type { EditorConnection } from './views.ts';
 import { VERSION } from './version.ts';
 
@@ -307,6 +307,7 @@ export function createSyncServer({ env, policy, mcpLaunch, agents, agentSettings
         const format = params.format === 'webm' ? 'webm' : 'mp4';
         const ids = videoTargets(live.doc, String(params.pageId), params.nodeIds as string[] | undefined);
         const out = await videoBytes(env.render, live.doc, ids, {
+          ...(params.pageId ? timelineOptions(live.doc, String(params.pageId), (url) => env.media.pathFor(url)) : {}),
           format,
           ...(Number(params.scale) ? { scale: Number(params.scale) } : {}),
           ...(Number(params.durationMs) ? { durationMs: Number(params.durationMs) } : {}),

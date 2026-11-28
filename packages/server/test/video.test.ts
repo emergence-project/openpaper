@@ -93,3 +93,29 @@ describe.skipIf(!ffmpeg)('video export', () => {
     expect(probe(path).seconds).toBeCloseTo(1, 1);
   }, 60_000);
 });
+
+describe.skipIf(!ffmpeg)('video timeline', () => {
+  it('plays scenes with lengths, transitions, captions and a soundtrack', async () => {
+    const fileId = body(await call('create_file', { name: 'Timeline' })).fileId;
+    await call('open_file', { fileId });
+    const a = body(await call('create_artboard', { fileId, name: 'One', styles: { width: '540px', height: '960px', backgroundColor: '#14182a' } })).id;
+    const b = body(await call('create_artboard', { fileId, name: 'Two', styles: { width: '540px', height: '960px', backgroundColor: '#f2b84b' } })).id;
+    const music = join(home, 'tone.mp3');
+    execFileSync(ffmpeg!, ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=10', '-y', music]);
+    const r = await call('set_timeline', { fileId, scenes: [{ nodeId: a, seconds: 1.5, caption: 'Hello' }, { nodeId: b, seconds: 2, transition: 'fade' }], soundtrack: music });
+    expect(r.isError, JSON.stringify(body(r))).toBeFalsy();
+    const t = body(await call('get_timeline', { fileId }));
+    expect(t.scenes).toEqual([
+      { index: 1, nodeId: a, name: 'One', seconds: 1.5, caption: 'Hello' },
+      { index: 2, nodeId: b, name: 'Two', seconds: 2, transition: 'fade' },
+    ]);
+    expect(t.soundtrack).toMatch(/^\/media\/[a-f0-9]{32}\.mp3$/);
+    const out = body(await call('export_video', { fileId, fps: 20 }));
+    expect(out.seconds).toBe(3);
+    const info = JSON.parse(execFileSync(join(ffmpeg!, '..', 'ffprobe'), ['-v', 'error', '-show_entries', 'stream=codec_type:format=duration', '-of', 'json', out.filePath]).toString());
+    expect(info.streams.map((s: { codec_type: string }) => s.codec_type).sort()).toEqual(['audio', 'video']);
+    expect(Number(info.format.duration)).toBeCloseTo(3, 0);
+    const bad = await call('set_timeline', { fileId, scenes: [{ nodeId: a, transition: 'spin' }] });
+    expect(bad.isError).toBe(true);
+  }, 90_000);
+});

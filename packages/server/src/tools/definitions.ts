@@ -877,6 +877,36 @@ Fields left out show placeholder text; "" leaves an optional line out. Edit the 
     input: z.object({ theme: z.enum(['quantum', 'semiconductor', 'quant', 'ml']) }),
   },
   {
+    name: 'get_timeline',
+    scope: 'file',
+    annotations: { readOnlyHint: true },
+    description: `OpenPaper fork extension. The page's video timeline: its scenes (artboards in slide order) with length ("auto" = the scene's own animation, or 3 s when still), the transition into each and its caption, and the soundtrack.`,
+    input: z.object({ pageId: pageIdParam.optional() }),
+  },
+  {
+    name: 'set_timeline',
+    scope: 'file',
+    annotations: { destructiveHint: false },
+    description: `OpenPaper fork extension. Edit the page's video timeline; export_video and the slide strip's Video button follow it.
+- scenes: per artboard, seconds (0.3–60, null = auto), transition into it (cut, fade, fade-black, slide-left, slide-up, wipe, zoom; 0.5 s) and caption (a subtitle at the bottom; "" removes it). Only the fields you send change.
+- soundtrack: a local audio file (MP3, M4A, WAV, OGG, AAC) or /media/ URL, played from the start, cut to the video and faded out; null removes it.
+- Scene order is the slide order (reading order on the canvas).`,
+    input: z.object({
+      pageId: pageIdParam.optional(),
+      scenes: z
+        .array(
+          z.object({
+            nodeId: z.string(),
+            seconds: z.number().min(0.3).max(60).nullable().optional(),
+            transition: z.enum(['cut', 'fade', 'fade-black', 'slide-left', 'slide-up', 'wipe', 'zoom']).optional(),
+            caption: z.string().max(300).optional(),
+          })
+        )
+        .optional(),
+      soundtrack: z.string().nullable().optional().describe('Audio file path or /media/ URL; null removes it.'),
+    }),
+  },
+  {
     name: 'set_prototype_link',
     scope: 'file',
     annotations: { destructiveHint: false },
@@ -909,6 +939,7 @@ Fields left out show placeholder text; "" leaves an optional line out. Edit the 
     description: `OpenPaper fork extension. Record artboards as one video (MP4 or WebM) under the exports folder and return its path. Needs ffmpeg on the computer.
 - Each artboard plays its animations (CSS animations and transitions in write_html, SVG animations, videos, Lottie) for their own length: finite ones to their end, endless loops for one cycle. An artboard with no animation is held for 3 s. durationMs sets one length for every artboard.
 - Artboards follow one another in the given order, or in reading order for a whole page (a slide deck becomes a video). Artboards of another size are fitted into the first one's frame.
+- For a whole page it follows the page's timeline (set_timeline): scene lengths, transitions, captions and the soundtrack.
 - Frames are captured one by one at fixed moments, so the motion is smooth. Shaders stay still.`,
     input: z.object({
       pageId: pageIdParam.optional(),

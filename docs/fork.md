@@ -112,3 +112,12 @@ Fork-only code is marked "OpenPaper fork extension" in comments and tool descrip
 - Field themes: quantum, semiconductors, quant finance, machine learning. A theme sets the file's tokens (`--dark`, `--light`, `--body`, `--accent`, `--accent-2`, `--accent-soft`, `--line`, `--paper`, `--font-display` / `--font-body` / `--font-mono`); cards use them as `var(--token)`, so changing the theme restyles every card. Tokens are per file, so one file has one look.
 - Editor: the inspector's "Card news" section (nothing selected) adds a card in the chosen format and sets the theme. MCP: `add_cards` (a whole series with its text, optionally with a theme) and `set_field_theme`.
 - Cards export like any artboard: PNG, PDF, or a video with `export_video`.
+
+## Video timeline
+
+- A page's artboards are the scenes of its video, in slide order. Each scene has a length (or "auto": its own animation, 3 s when still), a transition into it (cut, fade, fade through black, slide left / up, wipe, zoom; 0.5 s) and a caption shown at the bottom of the video. The page can have a soundtrack (MP3, M4A, WAV, OGG, AAC), cut to the video's length and faded out.
+- Editor: the slide strip's "Scene" tab edits the selected slide's length, transition and caption; thumbnails show each scene's length and transition. "Music" uploads a soundtrack, × removes it. The Video button follows the timeline.
+- MCP: `get_timeline`, `set_timeline` (scenes and soundtrack); `export_video` for a page follows the timeline.
+- Settings live on the artboards (`attrs.sceneMs`, `sceneTransition`, `sceneCaption`) and the page root (`attrs.soundtrack`). With transitions or music, each scene is recorded as its own clip and ffmpeg joins them (`xfade`, `concat`); captions are drawn in the render page, so they use the file's body font.
+- The media store also keeps audio files now (`AUDIO_MIME` in `media.ts`).
+- Code: `packages/core/src/deck/timeline.ts`, `joinScenes` and `addCaptionScript` in `packages/server/src/render/video.ts`, `packages/server/src/tools/timeline-tools.ts`, `apps/editor/src/editor/slides/ScenePanel.tsx`.
