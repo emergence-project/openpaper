@@ -84,7 +84,21 @@ PLIST
 
 DOMAIN="gui/$(id -u)"
 launchctl bootout "$DOMAIN/$LABEL" >/dev/null 2>&1 || true
-launchctl bootstrap "$DOMAIN" "$PLIST"
+# bootout returns before the old server has stopped; bootstrapping while it is still
+# unloading fails with "Bootstrap failed: 5: Input/output error". Wait, then retry.
+for _ in $(seq 1 20); do
+  launchctl print "$DOMAIN/$LABEL" >/dev/null 2>&1 || break
+  sleep 0.5
+done
+for attempt in 1 2 3 4 5; do
+  if launchctl bootstrap "$DOMAIN" "$PLIST" 2>/dev/null; then break; fi
+  if [ "$attempt" = 5 ]; then
+    # Still loaded: restart the loaded job instead.
+    launchctl kickstart -k "$DOMAIN/$LABEL"
+    break
+  fi
+  sleep 1
+done
 
 echo -n "Starting the server"
 for _ in $(seq 1 30); do
