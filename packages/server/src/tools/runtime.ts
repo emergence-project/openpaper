@@ -38,6 +38,7 @@ import {
 import { updateShader } from './shader-tools.ts';
 import { getKeyframes, setKeyframes } from './animation-tools.ts';
 import { getStylesheet, setStylesheet, updateClassStyles } from './stylesheet-tools.ts';
+import { exportDeck, importDeck } from './deck-tools.ts';
 
 const TOOL_TIMEOUT_MS = 60_000;
 
@@ -84,6 +85,8 @@ const HANDLERS: Record<string, (call: Call) => Promise<HandlerResult>> = {
   set_keyframes: setKeyframes,
   get_stylesheet: getStylesheet,
   set_stylesheet: setStylesheet,
+  import_deck: importDeck,
+  export_deck: exportDeck,
   update_class_styles: updateClassStyles,
 };
 
@@ -162,6 +165,10 @@ export function summarize(name: string, args: Record<string, any>): string {
       return 'Updated shared styles';
     case 'update_class_styles':
       return `Restyled class “${String(args.className ?? '')}”`;
+    case 'import_deck':
+      return 'Imported slides';
+    case 'export_deck':
+      return 'Exported slides';
     case 'finish_working_on_nodes':
       return 'Finished working';
     case 'export':

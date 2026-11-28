@@ -1,6 +1,6 @@
 # OpenPaper MCP tools
 
-OpenPaper exposes 43 tools, compatible with Paper's MCP server (same names, parameters and response shapes).
+OpenPaper exposes 45 tools, compatible with Paper's MCP server (same names, parameters and response shapes).
 Generated from `packages/server/src/tools/definitions.ts` — do not edit by hand.
 
 - **Streamable HTTP:** `http://127.0.0.1:29880/mcp` (while OpenPaper is running)
@@ -596,5 +596,32 @@ OpenPaper fork extension. Change styles on every layer that has a class (from th
 | `className` | string | yes | One class name, without the dot, e.g. "card". |
 | `styles` | Record<string, string \| number> | yes | camelCase CSS properties to set, e.g. {"borderColor": "#2e6b57"}. |
 | `withinNodeId` | string |  | Only layers inside this node (e.g. one artboard). Omit for the whole file. |
+| `fileId` | string | yes | The file to operate on. |
+
+## `import_deck`
+
+_File-scoped · destructive_
+
+OpenPaper fork extension. Import a slide deck in the folder format of Claude's Slides artifacts (project/deck.json, project/deck.css, project/slides/<id>.html) into a new page.
+- Each slide becomes an artboard (1920×1080, or 1440×1080 when deck.json says "4:3"), laid out in reading order; the slide strip (Mod+Alt+S) shows them as slides.
+- deck.css joins the file's shared stylesheet, so its classes keep working in later write_html calls; each slide's <aside> becomes its speaker notes.
+- Images next to the deck come along; images uploaded to the artifact (/_blob/…) and ::before/::after content (page counters) do not.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `path` | string | yes | Absolute path to the deck folder (the one holding project/, or project/ itself) or to its deck.json. |
+| `fileId` | string | yes | The file to operate on. |
+
+## `export_deck`
+
+_File-scoped · readOnly_
+
+OpenPaper fork extension. Write a page's artboards as a deck folder in the format of Claude's Slides artifacts (project/deck.json, deck.css, slides/<id>.html) under the exports folder, and return its path.
+- Slides follow the artboards' reading order (rows top to bottom, left to right); speaker notes become each slide's <aside>.
+- The shared stylesheet becomes deck.css and the fonts in use become Google Fonts faces. A deck imported with import_deck keeps its slide ids and sections.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `pageId` | string |  | The page to operate on. Defaults to the page the user is viewing, which can change between calls — prefer passing explicit page ids. |
 | `fileId` | string | yes | The file to operate on. |
 

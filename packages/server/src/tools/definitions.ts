@@ -740,6 +740,30 @@ Returns one result per entry.`,
       withinNodeId: z.string().optional().describe('Only layers inside this node (e.g. one artboard). Omit for the whole file.'),
     }),
   },
+  // ---- slide decks (OpenPaper fork extension) -------------------------------
+  {
+    name: 'import_deck',
+    scope: 'file',
+    annotations: { destructiveHint: true },
+    description: `OpenPaper fork extension. Import a slide deck in the folder format of Claude's Slides artifacts (project/deck.json, project/deck.css, project/slides/<id>.html) into a new page.
+- Each slide becomes an artboard (1920×1080, or 1440×1080 when deck.json says "4:3"), laid out in reading order; the slide strip (Mod+Alt+S) shows them as slides.
+- deck.css joins the file's shared stylesheet, so its classes keep working in later write_html calls; each slide's <aside> becomes its speaker notes.
+- Images next to the deck come along; images uploaded to the artifact (/_blob/…) and ::before/::after content (page counters) do not.`,
+    input: z.object({
+      path: z.string().describe('Absolute path to the deck folder (the one holding project/, or project/ itself) or to its deck.json.'),
+    }),
+  },
+  {
+    name: 'export_deck',
+    scope: 'file',
+    annotations: { readOnlyHint: true },
+    description: `OpenPaper fork extension. Write a page's artboards as a deck folder in the format of Claude's Slides artifacts (project/deck.json, deck.css, slides/<id>.html) under the exports folder, and return its path.
+- Slides follow the artboards' reading order (rows top to bottom, left to right); speaker notes become each slide's <aside>.
+- The shared stylesheet becomes deck.css and the fonts in use become Google Fonts faces. A deck imported with import_deck keeps its slide ids and sections.`,
+    input: z.object({
+      pageId: pageIdParam.optional(),
+    }),
+  },
 ];
 
 const FILE_ID_REQUIRED = z.string().describe('The file to operate on.');
