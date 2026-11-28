@@ -55,3 +55,8 @@ Fork-only code is marked "OpenPaper fork extension" in comments and tool descrip
 - `<ul>` / `<ol>` items keep their bullets and numbers (`packages/core/src/html/lists.ts`). Upstream dropped them.
 - Each `<li>` becomes a flex row with a "Marker" layer placed outside it (absolute, ending at the item's left edge), as browsers draw `list-style-position: outside`, so wrapped lines stay under the text.
 - Nested lists use •, ◦, ▪. `list-style-type` (decimal, alpha, roman, disc, circle, square), `start`, `value` and `reversed` work; `list-style: none` and items restyled as flex or block have no marker.
+
+## Mac app
+
+- `apps/macos/install.sh` builds the clone, keeps the server running with a LaunchAgent (starts at login, restarts after a crash) and opens the editor; `uninstall.sh` removes it. See `apps/macos/README.md`.
+- The editor has a web app manifest and 192/512 px icons, so Safari's Add to Dock and Chrome's Install give OpenPaper its own window and Dock icon. The server serves `.webmanifest` files with their type.
