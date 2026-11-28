@@ -24,3 +24,8 @@ Fork-only code is marked "OpenPaper fork extension" in comments and tool descrip
 - `position: relative` without offsets is kept (upstream dropped it as inert, so absolute children jumped to the artboard corner).
 - When an absolute layer lands in a flow frame that is not positioned (import, paste, `update_styles`, `move_nodes`), the frame gets `position: relative` (`packages/core/src/editing/containing-block.ts`).
 - Artboards and freeform frames are already positioned and stay as they are.
+
+## Superscript and subscript
+
+- `verticalAlign` is a text-run property, so `<sup>`, `<sub>` and spans with `vertical-align: super / sub` stay raised or lowered inside one text layer (footnote marks, formulas).
+- `<sup>` and `<sub>` add `font-size: smaller`, as browsers draw them. Copy as HTML keeps them.
