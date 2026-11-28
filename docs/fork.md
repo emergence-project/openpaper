@@ -53,5 +53,5 @@ Fork-only code is marked "OpenPaper fork extension" in comments and tool descrip
 ## List markers
 
 - `<ul>` / `<ol>` items keep their bullets and numbers (`packages/core/src/html/lists.ts`). Upstream dropped them.
-- Each `<li>` becomes a flex row with a "Marker" layer placed outside it (absolute, right of the item's left edge), as browsers draw `list-style-position: outside`, so wrapped lines stay under the text.
+- Each `<li>` becomes a flex row with a "Marker" layer placed outside it (absolute, ending at the item's left edge), as browsers draw `list-style-position: outside`, so wrapped lines stay under the text.
 - Nested lists use •, ◦, ▪. `list-style-type` (decimal, alpha, roman, disc, circle, square), `start`, `value` and `reversed` work; `list-style: none` and items restyled as flex or block have no marker.
