@@ -8,6 +8,7 @@ import {
   deleteSubtree,
   displayName,
   duplicateSubtree,
+  ensureContainingBlocks,
   findFreeSpot,
   FREEFORM_DISPLAY,
   importHtml,
@@ -127,6 +128,8 @@ export function applyStyles(tx: Transaction, node: NodeRecord, input: Record<str
     ignored = removed.filter((k) => k in input);
     n.styles = normalized;
   });
+  // OpenPaper fork extension: an absolute layer is placed against its own parent.
+  if ('position' in input) ensureContainingBlocks(tx, [node.id]);
   return ignored;
 }
 
@@ -577,6 +580,7 @@ export async function moveNodes(call: Call): Promise<HandlerResult> {
           stripInertStyles(n.styles, dest.component === 'PageRoot' ? FREEFORM_DISPLAY : dest.styles.display, n.component === 'Text');
         }
       });
+      if (oldParentId !== parentId) ensureContainingBlocks(tx, [node.id]);
       if (!affected.includes(parentId)) affected.push(parentId);
       if (oldParentId !== parentId && !affected.includes(oldParentId)) affected.push(oldParentId);
       moves.push({ nodeId: node.id, parentId, index: tx.getNode(parentId)!.children.indexOf(node.id) });

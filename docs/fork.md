@@ -18,3 +18,9 @@ Fork-only code is marked "OpenPaper fork extension" in comments and tool descrip
 - colspan and rowspan become grid spans; `<col>` widths or the first cell width set the column widths; `border-spacing` becomes the gap.
 - A row's background, colour and font reach its cells (rows have no layer). Cells are flex columns, so vertical-align and text-align still place the text.
 - The inspector's Layout section has a Grid option with a Columns field (`grid-template-columns`).
+
+## Absolute layers stay on their box
+
+- `position: relative` without offsets is kept (upstream dropped it as inert, so absolute children jumped to the artboard corner).
+- When an absolute layer lands in a flow frame that is not positioned (import, paste, `update_styles`, `move_nodes`), the frame gets `position: relative` (`packages/core/src/editing/containing-block.ts`).
+- Artboards and freeform frames are already positioned and stay as they are.
