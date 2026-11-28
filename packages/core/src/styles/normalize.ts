@@ -312,9 +312,8 @@ export function stripInertStyles(styles: StyleMap, parentDisplay: string | undef
     drop('justifyContent');
     drop('alignItems');
   }
-  if (styles.position === 'relative' && !['top', 'right', 'bottom', 'left', 'inset'].some((k) => styles[k] !== undefined)) {
-    drop('position');
-  }
+  // (OpenPaper fork: position: relative without offsets is kept. It is not inert: it places the
+  // layer's absolute children against it.)
   if (!isFlexLike(own) && !isGridLike(own)) {
     drop('gap');
     drop('rowGap');

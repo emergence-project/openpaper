@@ -214,3 +214,121 @@ describe('rich text runs', () => {
     expect(jsx).toContain("Read the <span style={{ color: 'var(--link)', fontWeight: 600 }}>docs</span>{'  '}first");
   });
 });
+
+describe('shared stylesheet and class names (fork extension)', () => {
+  it('reads the shared stylesheet before the snippet and keeps class names', () => {
+    const r = importHtml('<div class="card  big"><p class="title">Hi</p></div>', { sharedCss: '.card { padding: 24px } .title { font-size: 48px }' });
+    const card = r.roots[0]!;
+    expect(card.styles.padding).toBe('24px');
+    expect(card.attrs).toEqual({ class: 'card big' });
+    const title = card.children[0]!;
+    expect(title.styles.fontSize).toBe('48px');
+    expect(title.attrs?.class).toBe('title');
+  });
+
+  it("lets the snippet's own <style> and inline styles win over the shared sheet", () => {
+    const r = importHtml('<style>.card { padding: 8px }</style><p class="card" style="color: red">Hi</p>', { sharedCss: '.card { padding: 24px; color: blue }' });
+    expect(r.roots[0]!.styles.padding).toBe('8px');
+    expect(r.roots[0]!.children[0]!.styles.color).toBe('red');
+  });
+
+  it('cannot close the injected <style> early', () => {
+    const r = importHtml('<div class="a">x</div>', { sharedCss: '.a { color: red } </style><div>injected</div>' });
+    expect(JSON.stringify(r.roots)).not.toContain('injected');
+  });
+});
+
+describe('tables become grids (fork extension)', () => {
+  it('places cells by row and column, with spans', () => {
+    const r = importHtml(`<table style="width:600px;border-collapse:collapse">
+      <thead><tr style="background:#eee"><th style="padding:4px">Name</th><th style="padding:4px" colspan="2">Score</th></tr></thead>
+      <tbody>
+        <tr><td style="padding:4px" rowspan="2">A</td><td style="padding:4px">1</td><td style="padding:4px">2</td></tr>
+        <tr><td style="padding:4px">3</td><td style="padding:4px">4</td></tr>
+      </tbody></table>`);
+    const grid = r.roots[0]!;
+    expect(grid.styles.display).toBe('grid');
+    expect(grid.styles.gridTemplateColumns).toBe('auto auto auto');
+    expect(grid.styles.borderCollapse).toBeUndefined();
+    const cells = grid.children;
+    expect(cells.map((c) => c.label)).toEqual(['Header 1-1', 'Header 1-2', 'Cell 2-1', 'Cell 2-2', 'Cell 2-3', 'Cell 3-2', 'Cell 3-3']);
+    expect(cells[1]!.styles.gridColumn).toBe('2 / span 2');
+    expect(cells[2]!.styles.gridRow).toBe('2 / span 2');
+    // Row 3 starts at column 2: the rowspan above holds column 1.
+    expect(cells[5]!.styles.gridColumn).toBe('2');
+    // The row's background reaches its cells; header cells are bold.
+    expect(cells[0]!.styles.background).toBe('#eee');
+  });
+
+  it('takes column widths from <col> and border-spacing as the gap', () => {
+    const r = importHtml('<table style="border-spacing:8px 4px"><colgroup><col style="width:120px"><col width="30%"></colgroup><tr><td>a</td><td>b</td></tr></table>');
+    const grid = r.roots[0]!;
+    expect(grid.styles.gridTemplateColumns).toBe('120px 30%');
+    expect(grid.styles.columnGap).toBe('8px');
+    expect(grid.styles.rowGap).toBe('4px');
+  });
+
+  it('keeps a caption above the cells, across all columns', () => {
+    const r = importHtml('<table><caption>Results</caption><tr><td>a</td><td>b</td></tr></table>');
+    const [caption, a] = r.roots[0]!.children;
+    expect(caption!.textValue).toBe('Results');
+    expect(caption!.styles.gridColumn).toBe('1 / -1');
+    expect(a!.styles.gridRow).toBe('2');
+  });
+});
+
+describe('superscript and subscript (fork extension)', () => {
+  it('keeps <sup> and <sub> as raised and lowered runs', () => {
+    const t = importHtml('<p style="font-size:20px">H<sub>2</sub>O and mc<sup style="color:red">2</sup></p>').roots[0]!;
+    expect(t.component).toBe('Text');
+    expect(t.textValue).toBe('H2O and mc2');
+    expect(t.textRuns).toEqual([
+      { text: 'H' },
+      { text: '2', styles: { verticalAlign: 'sub', fontSize: 'smaller' } },
+      { text: 'O and mc' },
+      { text: '2', styles: { verticalAlign: 'super', fontSize: 'smaller', color: 'red' } },
+    ]);
+  });
+
+  it('keeps vertical-align from a class on a span (footnote marks)', () => {
+    const t = importHtml('<style>.ref { font-size: 0.7em; vertical-align: super }</style><p>능력<span class="ref">1</span></p>').roots[0]!;
+    expect(t.textRuns?.[1]).toEqual({ text: '1', styles: { fontSize: '0.7em', verticalAlign: 'super' } });
+  });
+
+  it('round-trips through HTML export', () => {
+    const doc = createDocument({ name: 'Sup' });
+    const rootId = doc.pages[doc.pageList[0]!.id]!.rootId;
+    const tx = new Transaction(doc);
+    const { topLevelIds } = insertImported(tx, importHtml('<p>E = mc<sup>2</sup></p>').roots, rootId, 'insert-children');
+    const reader = readerOf(tx.commit().doc);
+    const again = importHtml(nodesToHtml(reader, topLevelIds)).roots[0]!;
+    expect(again.textRuns?.[1]?.styles?.verticalAlign).toBe('super');
+  });
+});
+
+describe('list markers (fork extension)', () => {
+  const markers = (n: ImportedNode): string[] => [
+    ...(n.label === 'Marker' ? [n.textValue ?? n.children[0]?.textValue ?? '?'] : []),
+    ...n.children.flatMap(markers),
+  ];
+
+  it('draws bullets and numbers as marker layers next to the item text', () => {
+    const r = importHtml('<ul style="font-size:20px"><li>One</li><li>Two<ul><li>Inner</li></ul></li></ul><ol start="3"><li>c</li><li value="9">i</li><li>j</li></ol>');
+    // Absolute layers come after the flow ones, so a nested list's marker is listed before its item's.
+    expect(r.roots.flatMap(markers)).toEqual(['•', '◦', '•', '3.', '9.', '10.']);
+    const item = r.roots[0]!.children[0]!;
+    expect(item.styles.display).toBe('flex');
+    expect(item.styles.flexDirection ?? 'row').toBe('row');
+    expect(item.children.map((c) => c.label).sort()).toEqual(['Item', 'Marker']);
+  });
+
+  it('follows list-style-type from the list or a stylesheet, and none keeps the item plain', () => {
+    const r = importHtml('<style>.r { list-style-type: upper-roman } .plain { list-style: none }</style><ol class="r"><li>a</li><li>b</li><li>c</li><li>d</li></ol><ol style="list-style-type:lower-alpha" reversed><li>x</li><li>y</li></ol><ul class="plain"><li>p</li></ul>');
+    expect(r.roots.flatMap(markers)).toEqual(['I.', 'II.', 'III.', 'IV.', 'b.', 'a.']);
+  });
+
+  it('leaves items restyled as flex rows alone', () => {
+    const r = importHtml('<ul><li style="display:flex;gap:8px"><span>a</span><span>b</span></li></ul>');
+    expect(r.roots.flatMap(markers)).toEqual([]);
+  });
+});

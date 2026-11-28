@@ -395,7 +395,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     scope: 'file',
     annotations: { readOnlyHint: true },
     description:
-      "Export nodes to image or PDF files on the user's computer and return the file paths. Unless the user asks for something specific, keep the default export settings.",
+      "Export nodes to image, PDF or video (mp4/webm) files on the user's computer and return the file paths. Unless the user asks for something specific, keep the default export settings.",
     input: z.object({
       pageId: pageIdParam.optional(),
       type: z.enum(['image', 'video']).optional().describe('Export type (default "image").'),
@@ -437,19 +437,22 @@ Markup rules:
 - Colors can use any CSS syntax: hex, rgb/rgba, hsl/hsla, oklch, oklab, …
 - Lay out with flexbox — display: flex, padding and gap.
 - position: absolute is fine for decoration, but never stretch one absolute element over a whole artboard: it would catch the clicks meant for the layers beneath it.
-- Not supported: margin, display: inline, display: grid and <table>. Create space with padding and gap.
+- Not supported: margin and display: inline. Create space with padding and gap.
+- OpenPaper fork extension, lists: <ul> / <ol> items keep their bullets and numbers (list-style-type, start, value and reversed work; list-style: none drops them). Each item is a row with a Marker layer outside it, as browsers draw it, so give the list padding-left.
+- OpenPaper fork extension, grids and tables: display: grid with grid-template-columns works, and a <table> becomes a grid with one layer per cell (colspan / rowspan become spans, columns line up). Use them for tables, comparison charts and card grids.
 - display: block suits leaf elements such as text and shapes; containers should use flex.
 - Sizing is always border-box.
 - For code or indented text, use <pre> or white-space: pre.
 - Icons should be SVG or images, never emoji.
-- A text element is one paragraph that wraps as a whole. To style part of it, wrap the words in <span>, <b>, <i>, <u>, <a> or <code> with inline styles, e.g. <p style="font-size:14px">Follow <a style="font-weight:600; text-decoration:underline">@geek updates</a> for more</p>. Spans can change color, font family, size, weight, style, letter-spacing, text decoration, text-transform and background color; line height, alignment and width belong to the whole element. A code sample is one <pre> element.
+- A text element is one paragraph that wraps as a whole. To style part of it, wrap the words in <span>, <b>, <i>, <u>, <a> or <code> with inline styles, e.g. <p style="font-size:14px">Follow <a style="font-weight:600; text-decoration:underline">@geek updates</a> for more</p>. Spans can change color, font family, size, weight, style, letter-spacing, text decoration, text-transform, background color and vertical-align (fork extension: <sup> and <sub> work for footnotes and formulas); line height, alignment and width belong to the whole element. A code sample is one <pre> element.
 - Give layers names with the layer-name attribute, e.g. <div layer-name="Hero">.
 - Local image files need absolute paper-asset:// URLs, e.g. <img src="paper-asset:///C:/Users/me/logo.svg">.
 - paper-gen:// URLs create AI-generated images. Only use them if the user asked for generated imagery, and read get_guide({ topic: "image-generation" }) first.
 - OpenPaper extension: <x-shader type="MeshGradient" …> adds a GPU shader layer (animated gradients, grain, dithering, glows, image filters). Read get_guide({ topic: "shaders" }) before using it.
-- OpenPaper extension, motion: the animation style plays on the canvas, with @keyframes from a <style> element in the same HTML; <video>, <x-lottie src> and <x-embed> (HTML and JavaScript run in a sandbox) add layers that play. Read get_guide({ topic: "animation" }) before adding motion.`,
+- OpenPaper extension, motion: the animation style plays on the canvas, with @keyframes from a <style> element in the same HTML; <video>, <x-lottie src> and <x-embed> (HTML and JavaScript run in a sandbox) add layers that play. Read get_guide({ topic: "animation" }) before adding motion.
+- OpenPaper fork extension, classes: class="…" works with the file's shared stylesheet (set_stylesheet) and with a <style> element in the same HTML. For a deck or a set of cards, send the CSS once with set_stylesheet, then write each piece with class names. Layers keep their class names, so update_class_styles restyles every layer of a class at once.`,
     input: z.object({
-      html: z.string().describe('HTML to turn into design nodes. Standard elements with inline CSS styles (a <style> element may define @keyframes).'),
+      html: z.string().describe('HTML to turn into design nodes. Standard elements with inline CSS styles; class names resolve against the shared stylesheet and any <style> element (which may also define @keyframes).'),
       targetNodeId: z
         .string()
         .describe('Target node. "insert-children" appends the new nodes inside it; "replace" removes it and puts the new nodes in its place.'),
@@ -499,7 +502,7 @@ The device height is only a starting point to show what fits above the fold. Whe
     annotations: { destructiveHint: true },
     description: `Change the text of one or more Text nodes (component type "Text" only). Use it instead of write_html replace when only the copy changes. Supports batches.
 - textContent sets plain text: any mixed styles in the node are removed.
-- runs (OpenPaper extension) sets text with mixed styles in one call: the parts in order, each with optional inline styles that override the node's, e.g. [{ "text": "Made with " }, { "text": "love", "styles": { "color": "#FF3E3E", "fontWeight": "700" } }]. Runs can set color, fontFamily, fontSize, fontWeight, fontStyle, letterSpacing, textDecoration (and its longhands), textUnderlineOffset, textTransform and backgroundColor.`,
+- runs (OpenPaper extension) sets text with mixed styles in one call: the parts in order, each with optional inline styles that override the node's, e.g. [{ "text": "Made with " }, { "text": "love", "styles": { "color": "#FF3E3E", "fontWeight": "700" } }]. Runs can set color, fontFamily, fontSize, fontWeight, fontStyle, letterSpacing, textDecoration (and its longhands), textUnderlineOffset, textTransform, backgroundColor and verticalAlign ("super" / "sub" with a smaller fontSize for footnotes and formulas).`,
     input: z.object({
       updates: z
         .array(
@@ -703,6 +706,213 @@ Returns one result per entry.`,
         )
         .min(1)
         .describe('Keyframes edits, applied in order.'),
+    }),
+  },
+  // ---- shared stylesheet (OpenPaper fork extension) -------------------------
+  {
+    name: 'get_stylesheet',
+    scope: 'file',
+    annotations: { readOnlyHint: true },
+    description:
+      "OpenPaper fork extension. The file's shared stylesheet (CSS every write_html and paste reads) and the class names layers carry, with how many layers use each.",
+    input: z.object({}),
+  },
+  {
+    name: 'set_stylesheet',
+    scope: 'file',
+    annotations: { destructiveHint: true },
+    description: `OpenPaper fork extension. Set the file's shared stylesheet. Every later write_html and paste reads it before the snippet's own <style>, so class names resolve without sending the CSS again (send a deck's CSS once, then each slide's HTML with class="…").
+- Layers keep their own styles: changing the sheet does not restyle layers already on the canvas. Use update_class_styles for those.
+- @keyframes in the CSS become the file's keyframes (get_keyframes) and are not kept in the sheet.
+- :root custom properties that are not tokens are substituted at import; var(--token) references to design tokens stay live.`,
+    input: z.object({
+      css: z.string().describe('CSS rules, e.g. ".card { padding: 24px; border-radius: 16px } .title { font-size: 48px }".'),
+      mode: z.enum(['replace', 'append']).optional().describe('"replace" (default) swaps the whole sheet; "append" adds these rules after the current ones.'),
+    }),
+  },
+  {
+    name: 'update_class_styles',
+    scope: 'file',
+    annotations: { destructiveHint: true },
+    description: `OpenPaper fork extension. Change styles on every layer that has a class (from the class attribute in write_html), e.g. make every "card" border blue in one call. Same style rules as update_styles; pass an empty string to remove a property. One undo step.`,
+    input: z.object({
+      className: z.string().describe('One class name, without the dot, e.g. "card".'),
+      styles: z.record(z.string(), styleValue).describe('camelCase CSS properties to set, e.g. {"borderColor": "#2e6b57"}.'),
+      withinNodeId: z.string().optional().describe('Only layers inside this node (e.g. one artboard). Omit for the whole file.'),
+    }),
+  },
+  // ---- slide decks (OpenPaper fork extension) -------------------------------
+  {
+    name: 'import_deck',
+    scope: 'file',
+    annotations: { destructiveHint: true },
+    description: `OpenPaper fork extension. Import a slide deck in the folder format of Claude's Slides artifacts (project/deck.json, project/deck.css, project/slides/<id>.html) into a new page.
+- Each slide becomes an artboard (1920×1080, or 1440×1080 when deck.json says "4:3"), laid out in reading order; the slide strip (Mod+Alt+S) shows them as slides.
+- deck.css joins the file's shared stylesheet, so its classes keep working in later write_html calls; each slide's <aside> becomes its speaker notes.
+- Images next to the deck come along; images uploaded to the artifact (/_blob/…) and ::before/::after content (page counters) do not.`,
+    input: z.object({
+      path: z.string().describe('Absolute path to the deck folder (the one holding project/, or project/ itself) or to its deck.json.'),
+    }),
+  },
+  {
+    name: 'export_deck',
+    scope: 'file',
+    annotations: { readOnlyHint: true },
+    description: `OpenPaper fork extension. Write a page's artboards as a deck folder in the format of Claude's Slides artifacts (project/deck.json, deck.css, slides/<id>.html) under the exports folder, and return its path.
+- Slides follow the artboards' reading order (rows top to bottom, left to right); speaker notes become each slide's <aside>.
+- The shared stylesheet becomes deck.css and the fonts in use become Google Fonts faces. A deck imported with import_deck keeps its slide ids and sections.`,
+    input: z.object({
+      pageId: pageIdParam.optional(),
+    }),
+  },
+  {
+    name: 'add_slide',
+    scope: 'file',
+    annotations: { destructiveHint: false },
+    description: `OpenPaper fork extension. Add a slide (an artboard) from a layout after the page's last slide, filled with your text. Colours and fonts come from the file's tokens when it has them (--ink, --accent, --paper, --font-display …), as var(--token), so slides follow the design system.
+Layouts and the content they read:
+- title: kicker, title, subtitle, footer · section: number, title, subtitle · agenda: title, items
+- content: kicker, title, subtitle, bullets · two-column: kicker, title, left {heading, bullets}, right {heading, bullets}
+- quote: quote, author · big-number: kicker, number, label, caption · image-text: kicker, title, bullets, image (URL or path) · closing: title, subtitle
+Fields left out show placeholder text; "" leaves an optional line out. Edit the result like any layers.`,
+    input: z.object({
+      layout: z.enum(['title', 'section', 'agenda', 'content', 'two-column', 'quote', 'big-number', 'image-text', 'closing']),
+      pageId: pageIdParam.optional(),
+      content: z
+        .object({
+          kicker: z.string().optional(),
+          title: z.string().optional(),
+          subtitle: z.string().optional(),
+          bullets: z.array(z.string()).optional(),
+          items: z.array(z.string()).optional(),
+          left: z.object({ heading: z.string().optional(), bullets: z.array(z.string()).optional() }).optional(),
+          right: z.object({ heading: z.string().optional(), bullets: z.array(z.string()).optional() }).optional(),
+          quote: z.string().optional(),
+          author: z.string().optional(),
+          number: z.string().optional(),
+          label: z.string().optional(),
+          caption: z.string().optional(),
+          footer: z.string().optional(),
+          image: z.string().optional(),
+        })
+        .optional()
+        .describe('Slide text; see the layouts above.'),
+      notes: z.string().optional().describe('Speaker notes.'),
+    }),
+  },
+  {
+    name: 'add_screen',
+    scope: 'file',
+    annotations: { destructiveHint: false },
+    description: `OpenPaper fork extension. Add an app screen (an artboard) from a template after the page's last artboard, in the file's token colours and fonts (var(--token)).
+- Templates: home, list, detail, sign-in, settings, onboarding (phone screens with status bar, tab bar and home indicator) and dashboard (desktop: sidebar, stat cards, table).
+- device: iphone-16 (default, 393×852), iphone-16-pro-max, iphone-se, android, android-compact, ipad-mini, ipad-11, ipad-13, laptop, desktop (default for dashboard), desktop-hd; also slide-16-9, slide-4-3, instagram-post, instagram-square, story, youtube-thumbnail, a4, letter.
+- content: title, subtitle, items (rows, cards or stats), button. Edit the result like any layers; link screens with set_prototype_link.`,
+    input: z.object({
+      template: z.enum(['home', 'list', 'detail', 'sign-in', 'settings', 'onboarding', 'dashboard']),
+      device: z.string().optional().describe('Device preset id (see above).'),
+      pageId: pageIdParam.optional(),
+      name: z.string().optional().describe('Artboard name, e.g. "Home".'),
+      content: z
+        .object({ title: z.string().optional(), subtitle: z.string().optional(), items: z.array(z.string()).optional(), button: z.string().optional() })
+        .optional(),
+    }),
+  },
+  {
+    name: 'set_prototype_link',
+    scope: 'file',
+    annotations: { destructiveHint: false },
+    description: `OpenPaper fork extension. Make layers clickable in the show (Present), so a page of screens plays as a prototype: clicking the layer goes to another artboard on the same page (its node id), "next" / "prev" in reading order, or "back" to the screen shown before. target null removes the link.`,
+    input: z.object({
+      links: z
+        .array(z.object({ nodeId: z.string().describe('The layer to click (a button, row, tab …).'), target: z.string().nullable().describe('Artboard id, "next", "prev", "back", or null.') }))
+        .min(1),
+    }),
+  },
+  {
+    name: 'export_pptx',
+    scope: 'file',
+    annotations: { readOnlyHint: true },
+    description: `OpenPaper fork extension. Write a page's artboards as a PowerPoint file (.pptx) under the exports folder, one slide per artboard in reading order, and return its path.
+- Each slide is a picture of the artboard with its text on top as PowerPoint text boxes (same font, size, colour, weight and alignment), so it looks like the canvas and the words stay editable. Text with rotation, gradients, outlines or shadows stays in the picture.
+- Speaker notes (from the slide strip or import_deck) become the slide notes. The slide size follows the first artboard (1920×1080 → 13.33 × 7.5 in).
+- text: "picture" makes picture-only slides (nothing editable, exactly as on the canvas).`,
+    input: z.object({
+      pageId: pageIdParam.optional(),
+      nodeIds: z.array(z.string()).optional().describe('Only these artboards, in this order. Omit for every artboard on the page.'),
+      text: z.enum(['editable', 'picture']).optional().describe('"editable" (default): text as text boxes. "picture": everything in the picture.'),
+      quality: z.enum(['standard', 'high']).optional().describe('Picture width: 2560 px (default) or 3840 px.'),
+    }),
+  },
+  {
+    name: 'export_video',
+    scope: 'file',
+    annotations: { readOnlyHint: true },
+    description: `OpenPaper fork extension. Record artboards as one video (MP4 or WebM) under the exports folder and return its path. Needs ffmpeg on the computer.
+- Each artboard plays its animations (CSS animations and transitions in write_html, SVG animations, videos, Lottie) for their own length: finite ones to their end, endless loops for one cycle. An artboard with no animation is held for 3 s. durationMs sets one length for every artboard.
+- Artboards follow one another in the given order, or in reading order for a whole page (a slide deck becomes a video). Artboards of another size are fitted into the first one's frame.
+- Frames are captured one by one at fixed moments, so the motion is smooth. Shaders stay still.`,
+    input: z.object({
+      pageId: pageIdParam.optional(),
+      nodeIds: z.array(z.string()).optional().describe('Artboards (or any layers) to record, in this order. Omit for every artboard on the page.'),
+      format: z.enum(['mp4', 'webm']).optional().describe('"mp4" (H.264, default) or "webm" (VP9).'),
+      fps: z.number().int().min(1).max(60).optional().describe('Frames per second (default 30).'),
+      durationMs: z.number().min(100).max(60000).optional().describe("Length of each artboard in ms. Omit to use each artboard's own animation length."),
+      width: z.number().int().min(16).max(3840).optional().describe('Video width in pixels (default: the artboard size, at most 1920).'),
+    }),
+  },
+  // ---- design system (OpenPaper fork extension) -----------------------------
+  {
+    name: 'get_design_system',
+    scope: 'file',
+    annotations: { readOnlyHint: true },
+    description: `OpenPaper fork extension. The file's design system in one read: design notes (how to use it), tokens by type (CSS variables), the classes layers use, saved components and the shared stylesheet. Read it before designing in a file that has one.`,
+    input: z.object({}),
+  },
+  {
+    name: 'import_design_system',
+    scope: 'file',
+    annotations: { destructiveHint: true },
+    description: `OpenPaper fork extension. Import a design system folder into this file.
+- .css files (tokens.css first): :root custom properties become tokens (a token with the same name takes the new value unless tokens is "keep"); the other rules join the shared stylesheet, so their classes work in write_html.
+- DESIGN.md becomes the design notes (replace by default); manifest.json gives the name.
+- A single .css or .md file works too.`,
+    input: z.object({
+      path: z.string().describe('Absolute path to the design system folder, or to one .css / .md file.'),
+      tokens: z.enum(['update', 'keep']).optional().describe('"update" (default): same-named tokens take the imported value. "keep": the file keeps its values.'),
+      notes: z.enum(['replace', 'append', 'skip']).optional().describe('What to do with DESIGN.md (default "replace").'),
+    }),
+  },
+  {
+    name: 'save_component',
+    scope: 'file',
+    annotations: { destructiveHint: false },
+    description: `OpenPaper fork extension. Save a copy of a layer as a named component on the "Components" page (created when missing). Insert copies with insert_component. Copies are independent: editing the component later does not change them.`,
+    input: z.object({
+      nodeId: z.string().describe('The layer to save (a card, button, slide header …).'),
+      name: z.string().describe('Component name, unique in the file, e.g. "Card / Stat".'),
+    }),
+  },
+  {
+    name: 'insert_component',
+    scope: 'file',
+    annotations: { destructiveHint: false },
+    description: `OpenPaper fork extension. Put a copy of a saved component into a frame (appended as its last child, in its flow) or on a page (at x, y or a free spot). Returns the new layer's id; change its text and styles like any layer.`,
+    input: z.object({
+      component: z.string().describe('Component name or id (get_design_system lists them).'),
+      parentId: z.string().optional().describe('Frame to insert into. Omit to put it on the page the user is viewing.'),
+      x: z.number().optional().describe('Canvas x when inserting on a page.'),
+      y: z.number().optional().describe('Canvas y when inserting on a page.'),
+    }),
+  },
+  {
+    name: 'draw_design_system',
+    scope: 'file',
+    annotations: { destructiveHint: false },
+    description: `OpenPaper fork extension. Draw the file's design system on a new artboard to look at: colour swatches, fonts, type sizes, spacing and radius (all through var(--token), so they follow token edits), text classes as samples, other class names, and copies of the components.`,
+    input: z.object({
+      pageId: pageIdParam.optional(),
+      title: z.string().optional().describe('Heading of the board (default "Design system").'),
     }),
   },
 ];

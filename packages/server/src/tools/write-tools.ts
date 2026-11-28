@@ -8,6 +8,7 @@ import {
   deleteSubtree,
   displayName,
   duplicateSubtree,
+  ensureContainingBlocks,
   findFreeSpot,
   FREEFORM_DISPLAY,
   importHtml,
@@ -103,7 +104,7 @@ const FAMILIES: Record<string, string[]> = {
 };
 
 /** Merge a style patch into a node. Returns the input keys that ended up inert. */
-function applyStyles(tx: Transaction, node: NodeRecord, input: Record<string, string | number>): string[] {
+export function applyStyles(tx: Transaction, node: NodeRecord, input: Record<string, string | number>): string[] {
   const parent = node.parentId ? tx.getNode(node.parentId) : undefined;
   let ignored: string[] = [];
   tx.updateNode(node.id, (n) => {
@@ -127,6 +128,8 @@ function applyStyles(tx: Transaction, node: NodeRecord, input: Record<string, st
     ignored = removed.filter((k) => k in input);
     n.styles = normalized;
   });
+  // OpenPaper fork extension: an absolute layer is placed against its own parent.
+  if ('position' in input) ensureContainingBlocks(tx, [node.id]);
   return ignored;
 }
 
@@ -178,6 +181,7 @@ export async function writeHtml(call: Call): Promise<HandlerResult> {
     let imported;
     try {
       imported = importHtml(html, {
+        sharedCss: tx.getStylesheet(),
         resolveImage: (url) => (resolved.has(url) ? resolved.get(url) : undefined),
         resolveMedia: (url) => (media.has(url) ? media.get(url) : undefined),
         nodeExists: (id) => !!tx.getNode(id),
@@ -576,6 +580,7 @@ export async function moveNodes(call: Call): Promise<HandlerResult> {
           stripInertStyles(n.styles, dest.component === 'PageRoot' ? FREEFORM_DISPLAY : dest.styles.display, n.component === 'Text');
         }
       });
+      if (oldParentId !== parentId) ensureContainingBlocks(tx, [node.id]);
       if (!affected.includes(parentId)) affected.push(parentId);
       if (oldParentId !== parentId && !affected.includes(oldParentId)) affected.push(oldParentId);
       moves.push({ nodeId: node.id, parentId, index: tx.getNode(parentId)!.children.indexOf(node.id) });

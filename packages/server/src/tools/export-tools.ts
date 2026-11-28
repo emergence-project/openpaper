@@ -1,12 +1,14 @@
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
-import { displayName, primaryImageUrl, readerOf, resolveTokenValue, subtreeOf, type NodeRecord } from '@openpaper/core';
+import { displayName, primaryImageUrl, pxValue, readerOf, resolveTokenValue, subtreeOf, type NodeRecord } from '@openpaper/core';
+import { renderVideo } from './video-tools.ts';
 import { doc, layoutFor, nodeNotFoundLong, pageIdOfNodeIn, record, ToolError, type Call, type HandlerResult } from './context.ts';
 
 interface ExportEntry {
   format: 'avif' | 'jpg' | 'mp4' | 'pdf' | 'png' | 'svg' | 'webm' | 'webp';
   scale: string;
+  durationSeconds?: number;
 }
 
 function safeFileName(name: string): string {
@@ -63,6 +65,13 @@ async function svgMarkupFor(call: Call, node: NodeRecord): Promise<string | null
   return null;
 }
 
+/** The node's set size in pixels, when it has one. */
+function layoutSize(node: NodeRecord): { width: number; height: number } | null {
+  const width = pxValue(node.styles.width);
+  const height = pxValue(node.styles.height);
+  return width && height ? { width, height } : null;
+}
+
 async function exportOne(call: Call, node: NodeRecord, entry: ExportEntry): Promise<string> {
   const d = doc(call);
   const suffix = entry.scale === '1x' ? '' : `@${entry.scale}`;
@@ -92,8 +101,20 @@ async function exportOne(call: Call, node: NodeRecord, entry: ExportEntry): Prom
     }
     case 'avif':
       throw new Error('AVIF export is not supported yet. Use png, jpg or webp instead.');
+    case 'mp4':
+    case 'webm': {
+      // OpenPaper fork extension: the node's animation, recorded frame by frame.
+      const box = layoutSize(node);
+      const path = await uniquePath(dir, base, entry.format);
+      await renderVideo(call.env.render, d, [node.id], path, {
+        format: entry.format,
+        durationMs: (entry.durationSeconds ?? 10) * 1000,
+        ...(box ? { width: Math.round(box.width * pixelRatio(entry.scale, box.width, box.height)) } : { scale: 2 }),
+      });
+      return path;
+    }
     default:
-      throw new Error('Video export is not supported in OpenPaper yet.');
+      throw new Error(`Unknown export format ${String(entry.format)}.`);
   }
 }
 

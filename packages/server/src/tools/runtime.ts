@@ -24,6 +24,7 @@ import {
   getTreeSummary,
 } from './read-tools.ts';
 import { createTokens, getTokens, setTokens } from './token-tools.ts';
+import { drawDesignSystem, getDesignSystem, importDesignSystem, insertComponentTool, saveComponentTool } from './design-tools.ts';
 import {
   createArtboard,
   deleteNodes,
@@ -37,6 +38,10 @@ import {
 } from './write-tools.ts';
 import { updateShader } from './shader-tools.ts';
 import { getKeyframes, setKeyframes } from './animation-tools.ts';
+import { getStylesheet, setStylesheet, updateClassStyles } from './stylesheet-tools.ts';
+import { addScreenTool, setPrototypeLinkTool } from './app-tools.ts';
+import { addSlideTool, exportDeck, exportPptx, importDeck } from './deck-tools.ts';
+import { exportVideo } from './video-tools.ts';
 
 const TOOL_TIMEOUT_MS = 60_000;
 
@@ -81,6 +86,21 @@ const HANDLERS: Record<string, (call: Call) => Promise<HandlerResult>> = {
   set_tokens: setTokens,
   get_keyframes: getKeyframes,
   set_keyframes: setKeyframes,
+  get_stylesheet: getStylesheet,
+  set_stylesheet: setStylesheet,
+  import_deck: importDeck,
+  export_deck: exportDeck,
+  export_pptx: exportPptx,
+  export_video: exportVideo,
+  add_slide: addSlideTool,
+  add_screen: addScreenTool,
+  set_prototype_link: setPrototypeLinkTool,
+  update_class_styles: updateClassStyles,
+  get_design_system: getDesignSystem,
+  import_design_system: importDesignSystem,
+  save_component: saveComponentTool,
+  insert_component: insertComponentTool,
+  draw_design_system: drawDesignSystem,
 };
 
 for (const name of TOOLS_BY_NAME.keys()) {
@@ -152,6 +172,36 @@ export function summarize(name: string, args: Record<string, any>): string {
       return 'Read animations';
     case 'set_keyframes':
       return `Updated ${n(args.keyframes)} animation(s)`;
+    case 'get_stylesheet':
+      return 'Read shared styles';
+    case 'set_stylesheet':
+      return 'Updated shared styles';
+    case 'update_class_styles':
+      return `Restyled class “${String(args.className ?? '')}”`;
+    case 'import_deck':
+      return 'Imported slides';
+    case 'export_deck':
+      return 'Exported slides';
+    case 'export_pptx':
+      return 'Exported PowerPoint';
+    case 'export_video':
+      return 'Exported a video';
+    case 'add_slide':
+      return 'Added a slide';
+    case 'add_screen':
+      return 'Added a screen';
+    case 'set_prototype_link':
+      return 'Linked screens';
+    case 'get_design_system':
+      return 'Read the design system';
+    case 'import_design_system':
+      return 'Imported a design system';
+    case 'save_component':
+      return `Saved component “${String(args.name ?? '')}”`;
+    case 'insert_component':
+      return `Inserted “${String(args.component ?? '')}”`;
+    case 'draw_design_system':
+      return 'Drew the design system';
     case 'finish_working_on_nodes':
       return 'Finished working';
     case 'export':

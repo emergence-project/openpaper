@@ -8,7 +8,12 @@ import {
   findFreeSpot,
   FREEFORM_DISPLAY,
   importHtml,
+  addScreen,
+  addSlide,
+  setPrototypeLink,
+  insertComponent,
   insertImported,
+  saveComponent,
   isFreeform,
   moveNode,
   newMessageId,
@@ -66,6 +71,7 @@ export async function executeCommand(
     return live.transact(actor, 'Paste', (tx) => {
       const importRoots = () => {
         const imported = importHtml(cmd.html, {
+          sharedCss: tx.getStylesheet(),
           resolveImage: (u) => (resolved.has(u) ? resolved.get(u) : undefined),
           resolveMedia: (u) => (media.has(u) ? media.get(u) : undefined),
           nodeExists: (id) => !!tx.getNode(id),
@@ -247,6 +253,44 @@ export async function executeCommand(
       case 'setFlags': {
         for (const id of cmd.nodeIds) setNodeFlags(tx, id, { isVisible: cmd.isVisible, isLocked: cmd.isLocked });
         return {};
+      }
+      case 'setNotes': {
+        if (!tx.getNode(cmd.nodeId)) throw new OpError('Layer not found');
+        const notes = String(cmd.notes ?? '').slice(0, 20_000);
+        tx.updateNode(cmd.nodeId, (n) => {
+          const attrs = { ...n.attrs };
+          if (notes.trim()) attrs.notes = notes;
+          else delete attrs.notes;
+          if (Object.keys(attrs).length) n.attrs = attrs;
+          else delete n.attrs;
+        });
+        return {};
+      }
+      case 'addScreen':
+        return { ids: [addScreen(tx, cmd.pageId, cmd.template, { device: cmd.device })] };
+      case 'setLink':
+        setPrototypeLink(tx, cmd.nodeIds, cmd.target);
+        return {};
+      case 'addSlide':
+        return { ids: [addSlide(tx, cmd.pageId, cmd.layout)] };
+      case 'setStylesheet': {
+        const css = String(cmd.css ?? '');
+        if (css.length > 200_000) throw new OpError('The shared stylesheet is too long (at most 200,000 characters)');
+        if (css !== tx.getStylesheet()) tx.setStylesheet(css);
+        return {};
+      }
+      case 'setDesignNotes': {
+        const text = String(cmd.text ?? '').slice(0, 200_000);
+        if (text !== tx.getDesignNotes()) tx.setDesignNotes(text);
+        return {};
+      }
+      case 'saveComponent': {
+        const size = cmd.width && cmd.height ? { width: cmd.width, height: cmd.height } : undefined;
+        return { ids: [saveComponent(tx, cmd.nodeId, cmd.name, size)] };
+      }
+      case 'insertComponent': {
+        const spot = cmd.x !== undefined && cmd.y !== undefined ? { x: cmd.x, y: cmd.y } : undefined;
+        return { ids: [insertComponent(tx, cmd.componentId, cmd.parentId, spot)] };
       }
       case 'setPlayback': {
         for (const id of cmd.nodeIds) {
@@ -480,6 +524,22 @@ function labelFor(cmd: EditorCommand): string {
       return 'Change visibility';
     case 'setPlayback':
       return 'Change playback';
+    case 'setNotes':
+      return 'Edit speaker notes';
+    case 'addSlide':
+      return 'Add slide';
+    case 'addScreen':
+      return 'Add screen';
+    case 'setLink':
+      return 'Set prototype link';
+    case 'setStylesheet':
+      return 'Edit shared styles';
+    case 'setDesignNotes':
+      return 'Edit design notes';
+    case 'saveComponent':
+      return 'Save component';
+    case 'insertComponent':
+      return 'Insert component';
     case 'group':
       return 'Group';
     case 'ungroup':

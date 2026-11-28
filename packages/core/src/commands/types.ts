@@ -1,5 +1,7 @@
 import type { NewNode } from '../model/ops.ts';
 import type { PageListItem, TextRun, TokenRecord } from '../model/types.ts';
+import type { SlideLayout } from '../deck/layouts.ts';
+import type { ScreenTemplate } from '../deck/screens.ts';
 
 /** Style patch: `null` / `""` removes a property; numbers get `px` where CSS expects lengths. */
 export type StyleInput = Record<string, string | number | null>;
@@ -44,6 +46,16 @@ export type EditorCommand =
   | { type: 'setFlags'; nodeIds: string[]; isVisible?: boolean; isLocked?: boolean }
   /** Video and Lottie layers: loop (false plays once) and speed (1 = normal). */
   | { type: 'setPlayback'; nodeIds: string[]; loop?: boolean; speed?: number }
+  /** Speaker notes of a slide (an artboard); empty removes them (OpenPaper fork extension). */
+  | { type: 'setNotes'; nodeId: string; notes: string }
+  /** Design system (OpenPaper fork extension): the shared stylesheet, the design notes, components. */
+  | { type: 'addSlide'; pageId: string; layout: SlideLayout }
+  | { type: 'addScreen'; pageId: string; template: ScreenTemplate; device?: string }
+  | { type: 'setLink'; nodeIds: string[]; target: string | null }
+  | { type: 'setStylesheet'; css: string }
+  | { type: 'setDesignNotes'; text: string }
+  | { type: 'saveComponent'; nodeId: string; name: string; width?: number; height?: number }
+  | { type: 'insertComponent'; componentId: string; parentId: string; x?: number; y?: number }
   /** Wrap layers in a new frame. styles are applied to the frame; ordered keeps nodeIds order inside it (else layer order). */
   | { type: 'group'; nodeIds: string[]; label?: string; styles?: StyleInput; ordered?: boolean }
   | { type: 'ungroup'; nodeIds: string[] }
