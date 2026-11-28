@@ -249,6 +249,18 @@ export async function executeCommand(
         for (const id of cmd.nodeIds) setNodeFlags(tx, id, { isVisible: cmd.isVisible, isLocked: cmd.isLocked });
         return {};
       }
+      case 'setNotes': {
+        if (!tx.getNode(cmd.nodeId)) throw new OpError('Layer not found');
+        const notes = String(cmd.notes ?? '').slice(0, 20_000);
+        tx.updateNode(cmd.nodeId, (n) => {
+          const attrs = { ...n.attrs };
+          if (notes.trim()) attrs.notes = notes;
+          else delete attrs.notes;
+          if (Object.keys(attrs).length) n.attrs = attrs;
+          else delete n.attrs;
+        });
+        return {};
+      }
       case 'setPlayback': {
         for (const id of cmd.nodeIds) {
           const node = tx.getNode(id);
@@ -481,6 +493,8 @@ function labelFor(cmd: EditorCommand): string {
       return 'Change visibility';
     case 'setPlayback':
       return 'Change playback';
+    case 'setNotes':
+      return 'Edit speaker notes';
     case 'group':
       return 'Group';
     case 'ungroup':

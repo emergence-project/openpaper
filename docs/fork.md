@@ -29,3 +29,23 @@ Fork-only code is marked "OpenPaper fork extension" in comments and tool descrip
 
 - `verticalAlign` is a text-run property, so `<sup>`, `<sub>` and spans with `vertical-align: super / sub` stay raised or lowered inside one text layer (footnote marks, formulas).
 - `<sup>` and `<sub>` add `font-size: smaller`, as browsers draw them. Copy as HTML keeps them.
+
+## Slide mode
+
+- A page is a deck; its artboards are the slides, in reading order (rows top to bottom, then left to right, as the N shortcut walks them).
+- Slides button in the top bar (Mod+Alt+S): a strip of live thumbnails under the canvas, the selected slide's speaker notes, Present and Presenter view. The agent's prompt box moves up while the strip is open.
+- Drag a thumbnail to reorder: slides swap canvas spots, so the canvas and the order agree (one undo step).
+- Present (Mod+Enter, or double-click a thumbnail): full window; arrows, Space, PageUp/PageDown, Home/End, click; Esc ends.
+- Presenter view: current slide, next slide, notes, timer in this window; the slides in a second window (allow pop-ups).
+- Notes are stored on the artboard (`attrs.notes`), set with the editor command `setNotes`.
+- Code: `apps/editor/src/editor/slides/`; small hooks in `EditorView.tsx`, `TopBar.tsx`, `shortcuts.ts`.
+
+## Claude Slides decks
+
+- `import_deck` reads a deck in the folder format of Claude's Slides artifacts (`project/deck.json`, `project/deck.css`, `project/slides/<id>.html`) into a new page named after the deck.
+- Each slide becomes an artboard (1920×1080, or 1440×1080 for `"size": "4:3"`), five to a row in deck order, so the slide strip shows them in order.
+- The `<section>` stays the slide's root, so the deck's `section { … }` rules apply; `deck.css` joins the shared stylesheet, so its classes keep working in later `write_html` calls.
+- The last `<aside>` of a slide becomes its speaker notes; the slide id and section starts are kept on the artboard (`attrs.deckId`, `attrs.deckSection`).
+- Fonts load by family name from Google Fonts. Images next to the deck come along; `/_blob/…` images (uploaded to the artifact) and `::before` / `::after` content (page counters) do not, and the tool says so.
+- `export_deck` writes a page's artboards back as a deck folder under the exports folder: slide ids, notes and sections survive a round trip, the shared stylesheet becomes `deck.css`, the fonts in use become `faces`, and media files are copied to `project/slides/assets/`.
+- Format code: `packages/core/src/deck/deck.ts`; tools: `packages/server/src/tools/deck-tools.ts`.
