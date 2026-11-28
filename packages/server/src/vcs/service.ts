@@ -212,6 +212,7 @@ function replaceContent(tx: Transaction, target: PaperDocument, withComments: bo
   if (json(base.tokens) !== json(target.tokens)) tx.setTokens(target.tokens);
   if (json(base.keyframes ?? []) !== json(target.keyframes ?? [])) tx.setKeyframes(target.keyframes ?? []);
   if ((base.stylesheet ?? '') !== (target.stylesheet ?? '')) tx.setStylesheet(target.stylesheet ?? '');
+  if ((base.designNotes ?? '') !== (target.designNotes ?? '')) tx.setDesignNotes(target.designNotes ?? '');
   if (base.name !== target.name) tx.setName(target.name);
   tx.raiseCounters(target.counters);
   if (!withComments) return;

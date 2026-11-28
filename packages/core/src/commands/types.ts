@@ -46,6 +46,11 @@ export type EditorCommand =
   | { type: 'setPlayback'; nodeIds: string[]; loop?: boolean; speed?: number }
   /** Speaker notes of a slide (an artboard); empty removes them (OpenPaper fork extension). */
   | { type: 'setNotes'; nodeId: string; notes: string }
+  /** Design system (OpenPaper fork extension): the shared stylesheet, the design notes, components. */
+  | { type: 'setStylesheet'; css: string }
+  | { type: 'setDesignNotes'; text: string }
+  | { type: 'saveComponent'; nodeId: string; name: string; width?: number; height?: number }
+  | { type: 'insertComponent'; componentId: string; parentId: string; x?: number; y?: number }
   /** Wrap layers in a new frame. styles are applied to the frame; ordered keeps nodeIds order inside it (else layer order). */
   | { type: 'group'; nodeIds: string[]; label?: string; styles?: StyleInput; ordered?: boolean }
   | { type: 'ungroup'; nodeIds: string[] }

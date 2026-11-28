@@ -86,6 +86,7 @@ describe('slide decks', () => {
     pageId = out.pageId;
     slides = out.slides;
     expect(out.title).toBe('Test deck');
+    expect(out.tokens).toEqual(['--ink']);
     expect(slides.map((s) => s.id)).toEqual(['cover', 'body']);
     expect(out.warnings.join(' ')).toContain('::before / ::after');
 
@@ -114,7 +115,9 @@ describe('slide decks', () => {
     expect(cover).toMatch(/^<section id="cover" class="dark" style="[^"]*background: #1c2230/);
     expect(cover).toContain('<aside>Say hello\nslowly.</aside>');
     expect(cover).toContain('Hello');
-    expect(await readFile(join(out.folder, 'project', 'deck.css'), 'utf8')).toContain('.msg');
+    const css = await readFile(join(out.folder, 'project', 'deck.css'), 'utf8');
+    expect(css).toContain('.msg');
+    expect(css).toMatch(/^:root \{\n  --ink: #1c2230;/);
   });
 
   it('re-imports its own export', async () => {

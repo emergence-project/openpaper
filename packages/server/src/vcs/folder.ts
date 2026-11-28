@@ -159,7 +159,9 @@ export function designFiles(doc: PaperDocument, id = doc.id): Map<string, string
   for (const [pageId, nodes] of pages) files.set(pageFile(pageId), json({ page: pageId, nodes } satisfies PageFile));
   const keyframes = doc.keyframes ?? [];
   const stylesheet = doc.stylesheet ?? '';
-  if (doc.tokens.length || keyframes.length || stylesheet) files.set(TOKENS, json({ tokens: doc.tokens, keyframes, ...(stylesheet ? { stylesheet } : {}) }));
+  const designNotes = doc.designNotes ?? '';
+  if (doc.tokens.length || keyframes.length || stylesheet || designNotes)
+    files.set(TOKENS, json({ tokens: doc.tokens, keyframes, ...(stylesheet ? { stylesheet } : {}), ...(designNotes ? { designNotes } : {}) }));
   const threads = Object.values(doc.comments).sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
   const users = doc.users ?? {};
   if (threads.length || Object.keys(users).length) files.set(COMMENTS, json({ threads, users }));
@@ -236,7 +238,7 @@ export function parseDesign(read: (path: string) => string | undefined, opts: { 
   // A folder can come from anyone's repository: its SVG is cleaned like imported SVG (as FileStore.load does).
   for (const node of Object.values(nodes)) if (node.svg) node.svg = cleanSvgMarkup(node.svg);
   const tokensText = read(TOKENS);
-  const tokens = tokensText ? (JSON.parse(tokensText) as { tokens?: TokenRecord[]; keyframes?: KeyframesRecord[]; stylesheet?: string }) : {};
+  const tokens = tokensText ? (JSON.parse(tokensText) as { tokens?: TokenRecord[]; keyframes?: KeyframesRecord[]; stylesheet?: string; designNotes?: string }) : {};
   const commentsText = read(COMMENTS);
   const comments = commentsText ? (JSON.parse(commentsText) as { threads?: CommentThread[]; users?: Record<string, CommentUser> }) : {};
   return normalizeDocument({
@@ -251,6 +253,7 @@ export function parseDesign(read: (path: string) => string | undefined, opts: { 
     tokens: tokens.tokens ?? [],
     keyframes: tokens.keyframes ?? [],
     ...(typeof tokens.stylesheet === 'string' && tokens.stylesheet ? { stylesheet: tokens.stylesheet } : {}),
+    ...(typeof tokens.designNotes === 'string' && tokens.designNotes ? { designNotes: tokens.designNotes } : {}),
     comments: Object.fromEntries((comments.threads ?? []).map((t) => [t.id, t])),
     ...(comments.users && Object.keys(comments.users).length ? { users: comments.users } : {}),
     counters: countersFor(nodes, pages),
