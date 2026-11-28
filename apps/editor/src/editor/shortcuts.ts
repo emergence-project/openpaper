@@ -194,6 +194,7 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'animations-replay', group: 'View', label: 'Replay animations', keys: ['Alt+Shift+P'], run: replayAnimations },
   { id: 'panel-layers', group: 'View', label: 'Layers panel', keys: ['Alt+1'], run: () => setState({ uiHidden: false, panelsCollapsed: false, leftTab: 'layers' }) },
   { id: 'panel-tokens', group: 'View', label: 'Tokens panel', keys: ['Alt+2'], run: () => setState({ uiHidden: false, panelsCollapsed: false, leftTab: 'tokens' }) },
+  { id: 'panel-design', group: 'View', label: 'Design system panel', keys: ['Alt+3'], run: () => setState({ uiHidden: false, panelsCollapsed: false, leftTab: 'design' }) },
   {
     id: 'toggle-comments',
     group: 'View',

@@ -20,6 +20,10 @@ import {
   pxValue,
   readerOf,
   slideImportHtml,
+  mergeCssTokens,
+  tokenCssName,
+  tokensFromCss,
+  tokensToCss,
   type DeckFace,
   type DeckManifest,
   type DeckSlide,
@@ -118,7 +122,15 @@ export async function importDeck(call: Call): Promise<HandlerResult> {
     else warnings.add(`Shared CSS not found: ${rel}`);
   }
   if (!manifest.shared.length && existsSync(join(deckDir, 'deck.css'))) sheets.push(await readText(join(deckDir, 'deck.css')));
-  const css = localUrls(sheets.join('\n'), [deckDir, dirname(deckDir)], warnings);
+  const fullCss = localUrls(sheets.join('\n'), [deckDir, dirname(deckDir)], warnings);
+  // :root variables become design tokens, so layers keep var(--name) and one token edit restyles the deck.
+  // A variable that clashes with a different token already in the file stays in the CSS (as a value).
+  const fromCss = tokensFromCss(fullCss);
+  const existing = new Map(live.doc.tokens.map((t) => [tokenCssName(t), t.value]));
+  const clashing = fromCss.found.filter((f) => existing.has(`--${f.name}`) && existing.get(`--${f.name}`) !== f.value);
+  const newTokens = fromCss.found.filter((f) => !clashing.includes(f));
+  const css = clashing.length ? `:root { ${clashing.map((f) => `--${f.name}: ${f.value}`).join('; ')}; }\n${fromCss.rest}` : fromCss.rest;
+  if (clashing.length) warnings.add(`Kept as plain values (a token with the same name already has another value): ${clashing.map((f) => `--${f.name}`).join(', ')}.`);
   if (/::?(before|after)\b/.test(css)) warnings.add('::before / ::after rules (page counters, decorations) have no layer and are left out.');
 
   // Slides.
@@ -163,6 +175,10 @@ export async function importDeck(call: Call): Promise<HandlerResult> {
       tx.setPageList([...list, { type: 'page', id: pageId }]);
 
       // The deck's CSS becomes (or joins) the shared stylesheet, so later edits can reuse its classes.
+      if (newTokens.length) {
+        const merged = mergeCssTokens(tx.getTokens(), newTokens);
+        if (merged.added.length || merged.updated.length) tx.setTokens(merged.tokens);
+      }
       const current = tx.getStylesheet();
       if (css.trim() && !current.includes(css.trim())) tx.setStylesheet(current.trim() ? `${current}\n${css.trim()}` : css.trim());
 
@@ -209,6 +225,7 @@ export async function importDeck(call: Call): Promise<HandlerResult> {
     data: {
       pageId: result.pageId,
       title: manifest.title,
+      ...(newTokens.length ? { tokens: newTokens.map((f) => `--${f.name}`) } : {}),
       size: `${DECK_SIZES[manifest.size].width}x${DECK_SIZES[manifest.size].height}`,
       slides: result.slides,
       note: 'Each slide is an artboard on the new page, in reading order. Open the slide strip (Mod+Alt+S) to reorder, write notes and present.',
@@ -319,7 +336,9 @@ export async function exportDeck(call: Call): Promise<HandlerResult> {
     else warnings.push(`Font "${family}" is not on Google Fonts; the deck shows a fallback unless the font is uploaded to it.`);
   }
 
-  const files = deckFiles({ title: page.name, size, css: d.stylesheet ?? '', faces, slides, base });
+  // The file's tokens go first, as the deck's :root variables (layers use them as var(--name)).
+  const css = [d.tokens.length ? tokensToCss(d.tokens) : '', d.stylesheet ?? ''].filter((c) => c.trim()).join('\n');
+  const files = deckFiles({ title: page.name, size, css, faces, slides, base });
   for (const [rel, text] of Object.entries(files)) {
     const p = join(outDir, rel);
     await mkdir(dirname(p), { recursive: true });

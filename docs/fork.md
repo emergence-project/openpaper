@@ -55,3 +55,21 @@ Fork-only code is marked "OpenPaper fork extension" in comments and tool descrip
 - `<ul>` / `<ol>` items keep their bullets and numbers (`packages/core/src/html/lists.ts`). Upstream dropped them.
 - Each `<li>` becomes a flex row with a "Marker" layer placed outside it (absolute, ending at the item's left edge), as browsers draw `list-style-position: outside`, so wrapped lines stay under the text.
 - Nested lists use •, ◦, ▪. `list-style-type` (decimal, alpha, roman, disc, circle, square), `start`, `value` and `reversed` work; `list-style: none` and items restyled as flex or block have no marker.
+
+## Mac app
+
+- `apps/macos/install.sh` builds the clone, keeps the server running with a LaunchAgent (starts at login, restarts after a crash) and opens the editor; `uninstall.sh` removes it. See `apps/macos/README.md`.
+- The editor has a web app manifest and 192/512 px icons, so Safari's Add to Dock and Chrome's Install give OpenPaper its own window and Dock icon. The server serves `.webmanifest` files with their type.
+
+## Design system
+
+- A file's design system is what it already keeps: tokens (CSS variables), the shared stylesheet and its classes, components and design notes (`PaperDocument.designNotes`, DESIGN.md-style prose, saved in `tokens.json`).
+- `import_deck` turns the deck's `:root` variables into tokens, so slides keep `var(--accent)` and one token edit restyles the deck; `export_deck` writes the tokens back as a `:root` block at the top of `deck.css`. Aliases (`var(--x)`) and values whose kind can't be told stay in the CSS (`packages/core/src/tokens/css-tokens.ts`).
+- System tab (the design system) in the left panel (Alt+3): colour swatches (click copies `var(--name)`), fonts, the classes layers use with counts (click selects those layers), components (+ saves the selected layer, Insert puts a copy into the selected frame or on the page), the shared stylesheet and the design notes, each with Save.
+- Components (`packages/core/src/editing/components.ts`): saving copies the layer to a "Components" page with a name (`attrs.component`); inserting makes an independent copy marked `attrs.componentOf`. Editing a component does not change earlier copies.
+- MCP tools:
+  - `get_design_system`: notes, tokens by type, classes, components and the stylesheet in one read.
+  - `import_design_system`: a folder with `tokens.css` (and other `.css`), `DESIGN.md` and `manifest.json`, or one `.css` / `.md` file.
+  - `save_component`, `insert_component`.
+  - `draw_design_system`: an artboard with swatches, fonts, type sizes, spacing and radius (through `var(--token)`), text classes as samples, other class names and copies of the components.
+- Ideas taken from Design Studio AI (library of tokens, components and notes; capture a selection as a component; folder import; drawing the system); no code from it.
