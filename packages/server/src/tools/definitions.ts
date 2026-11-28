@@ -395,7 +395,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     scope: 'file',
     annotations: { readOnlyHint: true },
     description:
-      "Export nodes to image or PDF files on the user's computer and return the file paths. Unless the user asks for something specific, keep the default export settings.",
+      "Export nodes to image, PDF or video (mp4/webm) files on the user's computer and return the file paths. Unless the user asks for something specific, keep the default export settings.",
     input: z.object({
       pageId: pageIdParam.optional(),
       type: z.enum(['image', 'video']).optional().describe('Export type (default "image").'),
@@ -842,6 +842,23 @@ Fields left out show placeholder text; "" leaves an optional line out. Edit the 
       nodeIds: z.array(z.string()).optional().describe('Only these artboards, in this order. Omit for every artboard on the page.'),
       text: z.enum(['editable', 'picture']).optional().describe('"editable" (default): text as text boxes. "picture": everything in the picture.'),
       quality: z.enum(['standard', 'high']).optional().describe('Picture width: 2560 px (default) or 3840 px.'),
+    }),
+  },
+  {
+    name: 'export_video',
+    scope: 'file',
+    annotations: { readOnlyHint: true },
+    description: `OpenPaper fork extension. Record artboards as one video (MP4 or WebM) under the exports folder and return its path. Needs ffmpeg on the computer.
+- Each artboard plays its animations (CSS animations and transitions in write_html, SVG animations, videos, Lottie) for their own length: finite ones to their end, endless loops for one cycle. An artboard with no animation is held for 3 s. durationMs sets one length for every artboard.
+- Artboards follow one another in the given order, or in reading order for a whole page (a slide deck becomes a video). Artboards of another size are fitted into the first one's frame.
+- Frames are captured one by one at fixed moments, so the motion is smooth. Shaders stay still.`,
+    input: z.object({
+      pageId: pageIdParam.optional(),
+      nodeIds: z.array(z.string()).optional().describe('Artboards (or any layers) to record, in this order. Omit for every artboard on the page.'),
+      format: z.enum(['mp4', 'webm']).optional().describe('"mp4" (H.264, default) or "webm" (VP9).'),
+      fps: z.number().int().min(1).max(60).optional().describe('Frames per second (default 30).'),
+      durationMs: z.number().min(100).max(60000).optional().describe("Length of each artboard in ms. Omit to use each artboard's own animation length."),
+      width: z.number().int().min(16).max(3840).optional().describe('Video width in pixels (default: the artboard size, at most 1920).'),
     }),
   },
   // ---- design system (OpenPaper fork extension) -----------------------------

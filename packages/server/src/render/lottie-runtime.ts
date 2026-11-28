@@ -12,6 +12,7 @@ interface LottieWindow {
   __opLottieReady?: boolean;
   __opLottieErrors?: string[];
   __opSeekLottie?: (ms: number | null) => void;
+  __opLottieDurationMs?: () => number;
 }
 const w = window as unknown as LottieWindow;
 const errors: string[] = (w.__opLottieErrors = []);
@@ -55,6 +56,8 @@ async function mount(host: HTMLElement) {
 w.__opSeekLottie = (ms) => {
   for (const p of players) show(p.anim, p.loop, ms);
 };
+// OpenPaper fork extension: the longest animation, so video export knows how long to record.
+w.__opLottieDurationMs = () => Math.max(0, ...players.map((p) => (p.anim.totalFrames / (p.anim.frameRate || 30)) * 1000));
 
 const hosts = Array.from(document.querySelectorAll<HTMLElement>('[data-op-lottie]'));
 const all = Promise.all(hosts.map((h) => mount(h).catch((error: unknown) => void errors.push(String(error)))));
