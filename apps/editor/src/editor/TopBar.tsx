@@ -18,6 +18,7 @@ import {
   CirclePause,
   CirclePlay,
   GitBranch,
+  Presentation,
 } from 'lucide-react';
 import { useEditor, setAnimationsPaused, setState, type Tool } from '../state/store.ts';
 import { command, redo, undo } from '../sync/session.ts';
@@ -26,6 +27,7 @@ import { Logo } from '../ui/Logo.tsx';
 import { insertImageFiles, PLACEABLE_FILES } from './clipboard.ts';
 import { MAC } from './shortcuts.ts';
 import { bindingLabel } from './hotkeys.ts';
+import { setSlideView, useSlideView } from './slides/slides.ts';
 
 const TOOLS: Array<{ id: Tool; label: string; key: string; icon: typeof Frame }> = [
   { id: 'select', label: 'Move', key: 'V', icon: MousePointer2 },
@@ -52,6 +54,7 @@ export function TopBar() {
   const vcs = useEditor((s) => (s.vcs?.tracked ? s.vcs : null));
   const vcsChanges = vcs?.changes?.length ?? 0;
   const [editingName, setEditingName] = useState(false);
+  const slidesOpen = useSlideView().strip;
   const imageInput = useRef<HTMLInputElement>(null);
 
   return (
@@ -167,6 +170,14 @@ export function TopBar() {
           onClick={(e) => (e.shiftKey && !paused ? setAnimationsPaused(false) : setAnimationsPaused(!paused))}
         >
           {paused ? <CirclePlay size={16} /> : <CirclePause size={16} />}
+        </button>
+        <button
+          className={`op-icon-btn${slidesOpen ? ' active' : ''}`}
+          title={`Slides: thumbnails, order, notes and presenting (${bindingLabel('Mod+Alt+S', MAC)})`}
+          aria-pressed={slidesOpen}
+          onClick={() => setSlideView({ strip: !slidesOpen })}
+        >
+          <Presentation size={16} />
         </button>
         <button className="op-icon-btn" title={readOnly ? 'Export works on the current version: go back to it first' : 'Export'} disabled={readOnly} onClick={() => setState({ showExport: true })}>
           <Download size={16} />

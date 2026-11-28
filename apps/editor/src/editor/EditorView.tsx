@@ -15,6 +15,8 @@ import { ShortcutsDialog } from './ShortcutsDialog.tsx';
 import { VersionBanner } from './VersionBanner.tsx';
 import { FileLoader } from './FileLoader.tsx';
 import { refreshVcs } from '../sync/session.ts';
+import { SlideStrip } from './slides/SlideStrip.tsx';
+import { SlideShow } from './slides/SlideShow.tsx';
 
 function AgentOpenedBanner() {
   const opened = useEditor((s) => s.agentOpened);
@@ -101,6 +103,7 @@ export function EditorView() {
               <AgentOpenedBanner />
               <VersionBanner />
               <ShaderPicker />
+              <SlideStrip />
               {/* The agent works on the current version, not an older one on screen. */}
               {!previewing && <AgentDock />}
             </div>
@@ -109,6 +112,7 @@ export function EditorView() {
           {showExport && <ExportDialog />}
           <FigmaTokenDialog />
           <ShortcutsDialog />
+          <SlideShow />
         </div>
       ) : null}
       {/* Over the editor while a file opens; in the same place either way, so the mark never restarts. */}

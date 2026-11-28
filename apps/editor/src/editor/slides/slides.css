@@ -1,0 +1,186 @@
+/* OpenPaper fork extension: slide strip, slide show and presenter view. */
+.op-slide-strip {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  background: var(--op-panel);
+  border: 1px solid var(--op-border);
+  border-radius: var(--op-radius);
+  box-shadow: var(--op-shadow);
+  height: var(--op-slide-strip-h);
+}
+/* The agent's prompt box moves up above the open strip. */
+:has(> .op-slide-strip) {
+  --op-slide-strip-h: 158px;
+}
+:has(> .op-slide-strip) .op-dock {
+  bottom: calc(var(--op-slide-strip-h) + 20px);
+}
+.op-slide-strip-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.op-slide-strip-head .op-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.op-slide-strip-body {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+.op-slide-list {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  flex: 1;
+  min-width: 0;
+  padding: 4px 2px 6px;
+}
+.op-slide-thumb {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.op-slide-thumb:hover {
+  background: var(--op-hover);
+}
+.op-slide-thumb.active {
+  border-color: var(--op-selection);
+}
+.op-slide-thumb.drop-before::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--op-selection);
+}
+.op-slide-num {
+  font-size: 11px;
+  color: var(--op-text-3);
+  min-width: 14px;
+  text-align: right;
+}
+.op-slide-frame {
+  overflow: hidden;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--op-border);
+  background: #fff;
+  flex: none;
+}
+.op-slide-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 260px;
+  flex: none;
+}
+.op-slide-notes textarea {
+  flex: 1;
+  min-height: 70px;
+  resize: none;
+  font: inherit;
+  font-size: 12px;
+}
+
+.op-show {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #000;
+  display: flex;
+  cursor: none;
+}
+.op-show-fit {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.op-show-fit .op-slide-frame {
+  box-shadow: none;
+  border-radius: 0;
+}
+.op-show-count {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+  font: 12px var(--op-font);
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.op-presenter {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 16px;
+  padding: 16px;
+  background: #16181d;
+  color: #e8e8e8;
+  font-family: var(--op-font);
+}
+.op-presenter .op-label {
+  color: #9aa0aa;
+}
+.op-presenter-current {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+.op-presenter-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+.op-presenter-next {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 230px;
+  flex: none;
+}
+.op-presenter-notes {
+  flex: 1;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 18px;
+  line-height: 1.5;
+  padding: 12px;
+  background: #20232a;
+  border-radius: var(--op-radius);
+}
+.op-presenter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.op-presenter-clock {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  margin-right: auto;
+}
