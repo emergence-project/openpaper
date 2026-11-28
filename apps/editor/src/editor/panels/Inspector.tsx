@@ -39,6 +39,7 @@ import { ShaderInspector } from '../shaders/ShaderInspector.tsx';
 import { client, command } from '../../sync/session.ts';
 import { ColorSwatch } from '../../ui/ColorSwatch.tsx';
 import { Select } from '../../ui/Select.tsx';
+import { AddScreen, FramePreset, PrototypeSection } from './AppDesign.tsx';
 
 /** The untruncated name for tooltips (text layers are named after their first 20 characters). */
 export function fullName(node: NodeRecord): string {
@@ -390,6 +391,7 @@ function PageSettings() {
   const page = pageId ? doc.pages[pageId] : undefined;
   if (!page) return null;
   return (
+    <>
     <Section title="Page">
       <div className="op-row">
         <span className="op-label op-prop-label">
@@ -409,6 +411,8 @@ function PageSettings() {
         Select a layer to edit its styles. Press F to draw a frame, T for text, P to sketch.
       </p>
     </Section>
+    <AddScreen />
+    </>
   );
 }
 
@@ -461,11 +465,14 @@ export function Inspector() {
         )}
         <SizeRow nodes={nodes} prop="width" />
         <SizeRow nodes={nodes} prop="height" />
+        {pk === 'root' && nodes.length === 1 && first.component === 'Frame' && <FramePreset node={first} />}
         <div className="op-grid-2">
           <StyleField nodes={nodes} prop="rotate" label={<RotateCw size={12} />} hint="Rotation" placeholder="0deg" unitless />
           <StyleField nodes={nodes} prop="zIndex" label="Z" hint="Z-index" placeholder="auto" unitless />
         </div>
       </Section>
+
+      <PrototypeSection nodes={nodes} />
 
       {allSameShader && <ShaderInspector nodes={nodes} />}
 

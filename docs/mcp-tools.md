@@ -1,6 +1,6 @@
 # OpenPaper MCP tools
 
-OpenPaper exposes 52 tools, compatible with Paper's MCP server (same names, parameters and response shapes).
+OpenPaper exposes 55 tools, compatible with Paper's MCP server (same names, parameters and response shapes).
 Generated from `packages/server/src/tools/definitions.ts` — do not edit by hand.
 
 - **Streamable HTTP:** `http://127.0.0.1:29880/mcp` (while OpenPaper is running)
@@ -318,7 +318,7 @@ Read a detailed guide. Call with topic "paper-mcp-instructions" before using the
 
 _File-scoped · readOnly_
 
-Export nodes to image or PDF files on the user's computer and return the file paths. Unless the user asks for something specific, keep the default export settings.
+Export nodes to image, PDF or video (mp4/webm) files on the user's computer and return the file paths. Unless the user asks for something specific, keep the default export settings.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -645,6 +645,35 @@ Fields left out show placeholder text; "" leaves an optional line out. Edit the 
 | `notes` | string |  | Speaker notes. |
 | `fileId` | string | yes | The file to operate on. |
 
+## `add_screen`
+
+_File-scoped_
+
+OpenPaper fork extension. Add an app screen (an artboard) from a template after the page's last artboard, in the file's token colours and fonts (var(--token)).
+- Templates: home, list, detail, sign-in, settings, onboarding (phone screens with status bar, tab bar and home indicator) and dashboard (desktop: sidebar, stat cards, table).
+- device: iphone-16 (default, 393×852), iphone-16-pro-max, iphone-se, android, android-compact, ipad-mini, ipad-11, ipad-13, laptop, desktop (default for dashboard), desktop-hd; also slide-16-9, slide-4-3, instagram-post, instagram-square, story, youtube-thumbnail, a4, letter.
+- content: title, subtitle, items (rows, cards or stats), button. Edit the result like any layers; link screens with set_prototype_link.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `template` | "home" \| "list" \| "detail" \| "sign-in" \| "settings" \| "onboarding" \| "dashboard" | yes |  |
+| `device` | string |  | Device preset id (see above). |
+| `pageId` | string |  | The page to operate on. Defaults to the page the user is viewing, which can change between calls — prefer passing explicit page ids. |
+| `name` | string |  | Artboard name, e.g. "Home". |
+| `content` | { title?: string, subtitle?: string, items?: string[], button?: string } |  |  |
+| `fileId` | string | yes | The file to operate on. |
+
+## `set_prototype_link`
+
+_File-scoped_
+
+OpenPaper fork extension. Make layers clickable in the show (Present), so a page of screens plays as a prototype: clicking the layer goes to another artboard on the same page (its node id), "next" / "prev" in reading order, or "back" to the screen shown before. target null removes the link.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `links` | { nodeId: string, target: string \| null }[] | yes |  |
+| `fileId` | string | yes | The file to operate on. |
+
 ## `export_pptx`
 
 _File-scoped · readOnly_
@@ -660,6 +689,25 @@ OpenPaper fork extension. Write a page's artboards as a PowerPoint file (.pptx) 
 | `nodeIds` | string[] |  | Only these artboards, in this order. Omit for every artboard on the page. |
 | `text` | "editable" \| "picture" |  | "editable" (default): text as text boxes. "picture": everything in the picture. |
 | `quality` | "standard" \| "high" |  | Picture width: 2560 px (default) or 3840 px. |
+| `fileId` | string | yes | The file to operate on. |
+
+## `export_video`
+
+_File-scoped · readOnly_
+
+OpenPaper fork extension. Record artboards as one video (MP4 or WebM) under the exports folder and return its path. Needs ffmpeg on the computer.
+- Each artboard plays its animations (CSS animations and transitions in write_html, SVG animations, videos, Lottie) for their own length: finite ones to their end, endless loops for one cycle. An artboard with no animation is held for 3 s. durationMs sets one length for every artboard.
+- Artboards follow one another in the given order, or in reading order for a whole page (a slide deck becomes a video). Artboards of another size are fitted into the first one's frame.
+- Frames are captured one by one at fixed moments, so the motion is smooth. Shaders stay still.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `pageId` | string |  | The page to operate on. Defaults to the page the user is viewing, which can change between calls — prefer passing explicit page ids. |
+| `nodeIds` | string[] |  | Artboards (or any layers) to record, in this order. Omit for every artboard on the page. |
+| `format` | "mp4" \| "webm" |  | "mp4" (H.264, default) or "webm" (VP9). |
+| `fps` | integer |  | Frames per second (default 30). |
+| `durationMs` | number |  | Length of each artboard in ms. Omit to use each artboard's own animation length. |
+| `width` | integer |  | Video width in pixels (default: the artboard size, at most 1920). |
 | `fileId` | string | yes | The file to operate on. |
 
 ## `get_design_system`
