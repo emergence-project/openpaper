@@ -437,7 +437,8 @@ Markup rules:
 - Colors can use any CSS syntax: hex, rgb/rgba, hsl/hsla, oklch, oklab, …
 - Lay out with flexbox — display: flex, padding and gap.
 - position: absolute is fine for decoration, but never stretch one absolute element over a whole artboard: it would catch the clicks meant for the layers beneath it.
-- Not supported: margin, display: inline, display: grid and <table>. Create space with padding and gap.
+- Not supported: margin and display: inline. Create space with padding and gap.
+- OpenPaper fork extension, grids and tables: display: grid with grid-template-columns works, and a <table> becomes a grid with one layer per cell (colspan / rowspan become spans, columns line up). Use them for tables, comparison charts and card grids.
 - display: block suits leaf elements such as text and shapes; containers should use flex.
 - Sizing is always border-box.
 - For code or indented text, use <pre> or white-space: pre.

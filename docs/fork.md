@@ -11,3 +11,10 @@ Fork-only code is marked "OpenPaper fork extension" in comments and tool descrip
 - Imported layers keep their `class` names (`attrs.class`). Copy as HTML writes them back.
 - MCP tools: `get_stylesheet`, `set_stylesheet` (replace or append), `update_class_styles` (restyle every layer of a class, one undo step).
 - Layers still carry their own inline styles. Changing the sheet does not restyle layers already on the canvas; `update_class_styles` does.
+
+## Tables and grids
+
+- `<table>` becomes a CSS grid before import (`packages/core/src/html/table.ts`): one layer per cell, named "Cell r-c" / "Header r-c".
+- colspan and rowspan become grid spans; `<col>` widths or the first cell width set the column widths; `border-spacing` becomes the gap.
+- A row's background, colour and font reach its cells (rows have no layer). Cells are flex columns, so vertical-align and text-align still place the text.
+- The inspector's Layout section has a Grid option with a Columns field (`grid-template-columns`).

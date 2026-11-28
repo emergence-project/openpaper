@@ -237,3 +237,42 @@ describe('shared stylesheet and class names (fork extension)', () => {
     expect(JSON.stringify(r.roots)).not.toContain('injected');
   });
 });
+
+describe('tables become grids (fork extension)', () => {
+  it('places cells by row and column, with spans', () => {
+    const r = importHtml(`<table style="width:600px;border-collapse:collapse">
+      <thead><tr style="background:#eee"><th style="padding:4px">Name</th><th style="padding:4px" colspan="2">Score</th></tr></thead>
+      <tbody>
+        <tr><td style="padding:4px" rowspan="2">A</td><td style="padding:4px">1</td><td style="padding:4px">2</td></tr>
+        <tr><td style="padding:4px">3</td><td style="padding:4px">4</td></tr>
+      </tbody></table>`);
+    const grid = r.roots[0]!;
+    expect(grid.styles.display).toBe('grid');
+    expect(grid.styles.gridTemplateColumns).toBe('auto auto auto');
+    expect(grid.styles.borderCollapse).toBeUndefined();
+    const cells = grid.children;
+    expect(cells.map((c) => c.label)).toEqual(['Header 1-1', 'Header 1-2', 'Cell 2-1', 'Cell 2-2', 'Cell 2-3', 'Cell 3-2', 'Cell 3-3']);
+    expect(cells[1]!.styles.gridColumn).toBe('2 / span 2');
+    expect(cells[2]!.styles.gridRow).toBe('2 / span 2');
+    // Row 3 starts at column 2: the rowspan above holds column 1.
+    expect(cells[5]!.styles.gridColumn).toBe('2');
+    // The row's background reaches its cells; header cells are bold.
+    expect(cells[0]!.styles.background).toBe('#eee');
+  });
+
+  it('takes column widths from <col> and border-spacing as the gap', () => {
+    const r = importHtml('<table style="border-spacing:8px 4px"><colgroup><col style="width:120px"><col width="30%"></colgroup><tr><td>a</td><td>b</td></tr></table>');
+    const grid = r.roots[0]!;
+    expect(grid.styles.gridTemplateColumns).toBe('120px 30%');
+    expect(grid.styles.columnGap).toBe('8px');
+    expect(grid.styles.rowGap).toBe('4px');
+  });
+
+  it('keeps a caption above the cells, across all columns', () => {
+    const r = importHtml('<table><caption>Results</caption><tr><td>a</td><td>b</td></tr></table>');
+    const [caption, a] = r.roots[0]!.children;
+    expect(caption!.textValue).toBe('Results');
+    expect(caption!.styles.gridColumn).toBe('1 / -1');
+    expect(a!.styles.gridRow).toBe('2');
+  });
+});

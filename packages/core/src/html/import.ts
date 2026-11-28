@@ -22,11 +22,13 @@ import {
   SKIPPED_TAGS,
 } from './dom.ts';
 import { parseStyledFragment } from './stylesheet.ts';
+import { tablesToGrid } from './table.ts';
 import { cleanSvgMarkup } from './svg.ts';
 
 /**
  * HTML → design nodes, following Paper's import rules:
  *  - only inline styles are read (classes, <style>, scripts are ignored)
+ *  - fork extension: a <table> becomes a CSS grid of cell layers first (table.ts)
  *  - containers become Frames, leaves Rectangles, text runs Text nodes
  *  - typography is resolved from ancestors inside the snippet and stored on Text nodes
  *  - <img> becomes a Rectangle with an image fill; <svg> an SVG node
@@ -395,6 +397,7 @@ function importedAnimationNames(roots: ImportedNode[]): Set<string> {
 export function importHtml(html: string, opts: ImportOptions = {}): ImportResult {
   const styled = parseStyledFragment(withSharedCss(html, opts.sharedCss));
   const warnings: string[] = [...styled.warnings];
+  tablesToGrid(styled.nodes);
   const keyframes = new Map(styled.keyframes.map((k) => [k.name, k]));
   const topLevel: Build[] = [];
   const rootCtx: Ctx = { inherited: pickInherited(styled.rootStyles), whiteSpace: whiteSpaceOf(styled.rootStyles, 'body', 'normal') };
