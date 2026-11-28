@@ -11,6 +11,7 @@ import {
   ArrowDown,
   ArrowRight,
   Contrast,
+  LayoutGrid,
   Move,
   MoveHorizontal,
   MoveVertical,
@@ -427,8 +428,20 @@ export function Inspector() {
   const display = common(nodes, 'display');
   const dir = common(nodes, 'flexDirection');
   const wrap = common(nodes, 'flexWrap');
-  const layout: 'free' | 'column' | 'row' | 'wrap' | null =
-    display === null ? null : display === FREEFORM_DISPLAY ? 'free' : String(display ?? '').includes('flex') ? (wrap === 'wrap' ? 'wrap' : String(dir ?? 'row').startsWith('column') ? 'column' : 'row') : null;
+  const layout: 'free' | 'column' | 'row' | 'wrap' | 'grid' | null =
+    display === null
+      ? null
+      : display === FREEFORM_DISPLAY
+        ? 'free'
+        : String(display ?? '').includes('grid') // OpenPaper fork extension: grid layout
+          ? 'grid'
+          : String(display ?? '').includes('flex')
+            ? wrap === 'wrap'
+              ? 'wrap'
+              : String(dir ?? 'row').startsWith('column')
+                ? 'column'
+                : 'row'
+            : null;
 
   return (
     <div>
@@ -467,18 +480,24 @@ export function Inspector() {
                 { id: 'column', icon: <ArrowDown size={13} />, label: 'Column' },
                 { id: 'row', icon: <ArrowRight size={13} />, label: 'Row' },
                 { id: 'wrap', icon: <WrapText size={13} />, label: 'Wrap' },
+                { id: 'grid', icon: <LayoutGrid size={13} />, label: 'Grid' },
               ]}
               onChange={(v) =>
                 apply(
                   nodes,
                   v === 'free'
-                    ? { display: FREEFORM_DISPLAY, flexDirection: null, flexWrap: null, gap: null, alignItems: null, justifyContent: null }
-                    : { display: 'flex', flexDirection: v === 'column' ? 'column' : 'row', flexWrap: v === 'wrap' ? 'wrap' : null }
+                    ? { display: FREEFORM_DISPLAY, flexDirection: null, flexWrap: null, gap: null, alignItems: null, justifyContent: null, gridTemplateColumns: null }
+                    : v === 'grid'
+                      ? { display: 'grid', flexDirection: null, flexWrap: null, gridTemplateColumns: common(nodes, 'gridTemplateColumns') || 'repeat(2, 1fr)' }
+                      : { display: 'flex', flexDirection: v === 'column' ? 'column' : 'row', flexWrap: v === 'wrap' ? 'wrap' : null, gridTemplateColumns: null }
                 )
               }
             />
           }
         >
+          {layout === 'grid' && (
+            <StyleField nodes={nodes} prop="gridTemplateColumns" label={<LayoutGrid size={12} />} hint="Columns (e.g. 1fr 2fr, repeat(3, 1fr))" placeholder="repeat(2, 1fr)" unitless />
+          )}
           {layout && layout !== 'free' && (
             <>
               <div className="op-grid-2">
@@ -497,7 +516,7 @@ export function Inspector() {
               </div>
             </>
           )}
-          {layout !== 'column' && layout !== 'row' && layout !== 'wrap' && (
+          {layout !== 'column' && layout !== 'row' && layout !== 'wrap' && layout !== 'grid' && (
             <StyleField nodes={nodes} prop="padding" label={<SquareDashed size={12} />} hint="Padding" placeholder="0" />
           )}
           <label className="op-row" style={{ cursor: 'pointer' }}>
