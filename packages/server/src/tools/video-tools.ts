@@ -2,9 +2,9 @@ import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { displayName, type PaperDocument } from '@openpaper/core';
+import { displayName, readerOf, timelineOf, TRANSITION_MS, type PaperDocument } from '@openpaper/core';
 import type { RenderService } from '../render/service.ts';
-import { findFfmpeg, ffmpegMissing, MAX_VIDEO_MS, VideoEncoder, type VideoFormat } from '../render/video.ts';
+import { findFfmpeg, ffmpegMissing, joinScenes, MAX_VIDEO_MS, VideoEncoder, type VideoFormat } from '../render/video.ts';
 import { pageSlides } from './deck-tools.ts';
 import { record, resolvePageId, ToolError, type Call, type HandlerResult } from './context.ts';
 
@@ -22,6 +22,10 @@ export interface VideoOptions {
   width?: number;
   /** Pixel ratio when no width is given. */
   scale?: number;
+  /** Timeline settings by artboard id (from the page's timeline). */
+  scenes?: Record<string, { ms: number | null; transition: string; caption: string }>;
+  /** Soundtrack file path. */
+  soundtrack?: string | null;
 }
 
 export interface VideoResult {
@@ -45,31 +49,68 @@ export async function renderVideo(
   if (!nodeIds.length) throw new ToolError('Nothing to record: give artboards (nodeIds) or a page with artboards.');
   const format = opts.format ?? 'mp4';
   const fps = Math.min(60, Math.max(1, Math.round(opts.fps ?? 30)));
-  const encoder = new VideoEncoder(outPath, format, fps, 'black');
+  const scenes = opts.scenes ?? {};
+  // Transitions and a soundtrack need each scene as its own clip, joined at the end.
+  const asClips = !!opts.soundtrack || nodeIds.some((id, i) => i > 0 && (scenes[id]?.transition ?? 'cut') !== 'cut');
+  const tmp = asClips ? await mkdtemp(join(tmpdir(), 'openpaper-scenes-')) : null;
   const boards: VideoResult['boards'] = [];
+  const clips: Array<{ path: string; ms: number; transition: string }> = [];
   let width = 0;
   let height = 0;
   let total = 0;
+  let frames = 0;
+  let single: VideoEncoder | null = asClips ? null : new VideoEncoder(outPath, format, fps, 'black');
   try {
-    for (const id of nodeIds) {
+    for (const [i, id] of nodeIds.entries()) {
       const node = d.nodes[id];
       if (!node) throw new ToolError(`No layer with id ${id}.`);
       if (total >= MAX_VIDEO_MS) throw new ToolError(`A video can be at most ${MAX_VIDEO_MS / 60000} minutes long; record fewer artboards or a shorter durationMs.`);
+      const scene = scenes[id];
+      const encoder = single ?? new VideoEncoder(join(tmp!, `scene-${i}.mp4`), 'mp4', fps, 'black', { intermediate: true, ...(width ? { size: { width, height } } : {}) });
       // Later artboards are fitted into the first one's frame, so they get its pixel width.
       const maxWidth = width || Math.min(3840, opts.width ?? 1920);
-      const out = await render.videoFrames(d, id, { fps, durationMs: opts.durationMs ?? null, maxWidth, scale: opts.width ? 16 : (opts.scale ?? 2) }, (png, size, times) =>
-        encoder.write(png, size, times)
+      const out = await render.videoFrames(
+        d,
+        id,
+        { fps, durationMs: opts.durationMs ?? scene?.ms ?? null, maxWidth, scale: opts.width ? 16 : (opts.scale ?? 2), ...(scene?.caption ? { caption: scene.caption } : {}) },
+        (png, size, times) => encoder.write(png, size, times)
       );
       if (!width) ({ width, height } = out);
+      if (!single) {
+        await encoder.finish();
+        frames += encoder.frames;
+        clips.push({ path: join(tmp!, `scene-${i}.mp4`), ms: (Math.round((out.durationMs / 1000) * fps) * 1000) / fps, transition: scene?.transition ?? 'cut' });
+      }
       total += out.durationMs;
       boards.push({ nodeId: id, durationMs: out.durationMs, moving: out.moving });
     }
-    await encoder.finish();
+    if (single) {
+      await single.finish();
+      frames = single.frames;
+    } else {
+      const joined = await joinScenes(clips, outPath, { format, fps, soundtrack: opts.soundtrack ?? null, transitionMs: TRANSITION_MS });
+      total = joined.durationMs;
+    }
   } catch (error) {
-    encoder.abort();
+    single?.abort();
     throw error instanceof ToolError ? error : new ToolError(error instanceof Error ? error.message : String(error));
+  } finally {
+    if (tmp) await rm(tmp, { recursive: true, force: true });
   }
-  return { path: outPath, boards, width: Math.floor(width / 2) * 2, height: Math.floor(height / 2) * 2, durationMs: total, frames: encoder.frames };
+  single = null;
+  return { path: outPath, boards, width: Math.floor(width / 2) * 2, height: Math.floor(height / 2) * 2, durationMs: total, frames };
+}
+
+/**
+ * The page's timeline as video options: each scene's length, transition and caption, and the
+ * soundtrack's file. Scenes only apply to artboards of that page.
+ */
+export function timelineOptions(d: PaperDocument, pageId: string, pathFor: (url: string) => string | null): Pick<VideoOptions, 'scenes' | 'soundtrack'> {
+  const t = timelineOf(readerOf(d), pageId);
+  const scenes: NonNullable<VideoOptions['scenes']> = {};
+  for (const s of t.scenes) scenes[s.nodeId] = { ms: s.ms, transition: s.transition, caption: s.caption };
+  const soundtrack = t.soundtrack ? pathFor(t.soundtrack) : null;
+  return { scenes, soundtrack: soundtrack && existsSync(soundtrack) ? soundtrack : null };
 }
 
 /** The artboards to record: the given ones, or every artboard on the page in reading order. */
@@ -117,14 +158,16 @@ export async function exportVideo(call: Call): Promise<HandlerResult> {
   const format = (call.args.format as VideoFormat | undefined) ?? 'mp4';
   const base = ids.length === 1 ? displayName(d.nodes[ids[0]!]!) : d.pages[pageId]!.name;
   const path = await uniqueVideoPath(call.env.paths.exports, base, format);
+  const timeline = timelineOptions(d, pageId, (url) => call.env.media.pathFor(url));
   const out = await renderVideo(call.env.render, d, ids, path, {
+    ...timeline,
     format,
     fps: call.args.fps as number | undefined,
     durationMs: (call.args.durationMs as number | undefined) ?? null,
     width: call.args.width as number | undefined,
   });
   record(call, ids, 'read');
-  const stills = out.boards.filter((b) => !b.moving).length;
+  const stills = out.boards.filter((b) => !b.moving && !timeline.scenes?.[b.nodeId]?.ms).length;
   return {
     data: {
       filePath: out.path,
@@ -132,7 +175,7 @@ export async function exportVideo(call: Call): Promise<HandlerResult> {
       seconds: Math.round(out.durationMs / 100) / 10,
       frames: out.frames,
       artboards: out.boards.map((b) => ({ nodeId: b.nodeId, seconds: Math.round(b.durationMs / 100) / 10, ...(b.moving ? {} : { still: true }) })),
-      ...(stills && !call.args.durationMs ? { note: `${stills} artboard(s) have no animation and are held for 3 s each; set durationMs to change it.` } : {}),
+      ...(stills && !call.args.durationMs ? { note: `${stills} artboard(s) have no animation and are held for 3 s each; set their length with set_timeline (or durationMs for all).` } : {}),
     },
   };
 }

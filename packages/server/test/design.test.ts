@@ -133,3 +133,20 @@ describe('app design', () => {
     expect(bad.isError).toBe(true);
   });
 });
+
+describe('card news', () => {
+  it('adds a themed series and restyles it with another theme', async () => {
+    const fileId = body(await call('create_file', { name: 'Cards' })).fileId;
+    await call('open_file', { fileId });
+    const out = body(await call('add_cards', { fileId, theme: 'quantum', cards: [{ template: 'cover', content: { title: 'Qubits' } }, { template: 'key-figure', content: { number: '2×' } }] }));
+    expect(out.size).toBe('1080x1350');
+    expect(out.cards.map((c: { name: string }) => c.name)).toEqual(['Cover', 'Key figure']);
+    const jsx = JSON.stringify(body(await call('get_jsx', { fileId, nodeId: out.cards[0].nodeId, format: 'inline-styles' })));
+    expect(jsx).toContain('Qubits');
+    expect(jsx).toContain('var(--accent)');
+    expect(jsx).toContain('1/2');
+    const themed = body(await call('set_field_theme', { fileId, theme: 'ml' }));
+    expect(themed.tokens).toContain('--accent-2');
+    expect(JSON.stringify(body(await call('get_design_system', { fileId })).tokens)).toContain('#a58bff');
+  });
+});

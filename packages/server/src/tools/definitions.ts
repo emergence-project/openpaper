@@ -819,6 +819,94 @@ Fields left out show placeholder text; "" leaves an optional line out. Edit the 
     }),
   },
   {
+    name: 'add_cards',
+    scope: 'file',
+    annotations: { destructiveHint: false },
+    description: `OpenPaper fork extension. Add card news: social cards that explain one paper or idea, one artboard each, after the page's last artboard (ten to a row). A series numbers its pages (1/8 …).
+- Templates: cover (kicker, title, subtitle), question (title, body), key-figure (number, label, body), concept (term, definition, example), figure (title, image path or URL, caption), steps (title, items), compare (title, left / right: heading, body), quote (quote, author), takeaways (title, items), source (paper: title, authors, venue, link; body = call to action). Every card has kicker, footer (series name) and page.
+- format: post (1080×1350, default), square (1080×1080), story (1080×1920, also for shorts).
+- theme: quantum, semiconductor, quant or ml sets the file's tokens first (see set_field_theme). Cards use var(--token) colours and fonts, so a later theme change restyles them.
+- Write short lines: a card is read in seconds.`,
+    input: z.object({
+      pageId: pageIdParam.optional(),
+      cards: z
+        .array(
+          z.object({
+            template: z.enum(['cover', 'question', 'key-figure', 'concept', 'figure', 'steps', 'compare', 'quote', 'takeaways', 'source']),
+            name: z.string().optional(),
+            content: z
+              .object({
+                kicker: z.string().optional(),
+                title: z.string().optional(),
+                subtitle: z.string().optional(),
+                body: z.string().optional(),
+                number: z.string().optional(),
+                label: z.string().optional(),
+                term: z.string().optional(),
+                definition: z.string().optional(),
+                example: z.string().optional(),
+                items: z.array(z.string()).optional(),
+                left: z.object({ heading: z.string().optional(), body: z.string().optional() }).optional(),
+                right: z.object({ heading: z.string().optional(), body: z.string().optional() }).optional(),
+                quote: z.string().optional(),
+                author: z.string().optional(),
+                image: z.string().optional(),
+                caption: z.string().optional(),
+                paper: z.object({ title: z.string().optional(), authors: z.string().optional(), venue: z.string().optional(), link: z.string().optional() }).optional(),
+                footer: z.string().optional(),
+                page: z.string().optional(),
+              })
+              .optional(),
+          })
+        )
+        .min(1)
+        .max(30),
+      format: z.enum(['post', 'square', 'story']).optional(),
+      theme: z.enum(['quantum', 'semiconductor', 'quant', 'ml']).optional(),
+    }),
+  },
+  {
+    name: 'set_field_theme',
+    scope: 'file',
+    annotations: { destructiveHint: true },
+    description: `OpenPaper fork extension. Set the file's tokens to a field theme for cards and slides: --dark, --light, --body, --accent, --accent-2, --accent-soft, --line, --paper and --font-display / --font-body / --font-mono. Tokens with these names take the theme's values; other tokens stay.
+- quantum: navy with sky blue and gold, Fraunces + Inter.
+- semiconductor: warm black with copper and mint, Space Grotesk + Inter.
+- quant: deep green-black with green and coral, IBM Plex.
+- ml: ink violet with lavender and pink, Newsreader + Inter.`,
+    input: z.object({ theme: z.enum(['quantum', 'semiconductor', 'quant', 'ml']) }),
+  },
+  {
+    name: 'get_timeline',
+    scope: 'file',
+    annotations: { readOnlyHint: true },
+    description: `OpenPaper fork extension. The page's video timeline: its scenes (artboards in slide order) with length ("auto" = the scene's own animation, or 3 s when still), the transition into each and its caption, and the soundtrack.`,
+    input: z.object({ pageId: pageIdParam.optional() }),
+  },
+  {
+    name: 'set_timeline',
+    scope: 'file',
+    annotations: { destructiveHint: false },
+    description: `OpenPaper fork extension. Edit the page's video timeline; export_video and the slide strip's Video button follow it.
+- scenes: per artboard, seconds (0.3–60, null = auto), transition into it (cut, fade, fade-black, slide-left, slide-up, wipe, zoom; 0.5 s) and caption (a subtitle at the bottom; "" removes it). Only the fields you send change.
+- soundtrack: a local audio file (MP3, M4A, WAV, OGG, AAC) or /media/ URL, played from the start, cut to the video and faded out; null removes it.
+- Scene order is the slide order (reading order on the canvas).`,
+    input: z.object({
+      pageId: pageIdParam.optional(),
+      scenes: z
+        .array(
+          z.object({
+            nodeId: z.string(),
+            seconds: z.number().min(0.3).max(60).nullable().optional(),
+            transition: z.enum(['cut', 'fade', 'fade-black', 'slide-left', 'slide-up', 'wipe', 'zoom']).optional(),
+            caption: z.string().max(300).optional(),
+          })
+        )
+        .optional(),
+      soundtrack: z.string().nullable().optional().describe('Audio file path or /media/ URL; null removes it.'),
+    }),
+  },
+  {
     name: 'set_prototype_link',
     scope: 'file',
     annotations: { destructiveHint: false },
@@ -851,6 +939,7 @@ Fields left out show placeholder text; "" leaves an optional line out. Edit the 
     description: `OpenPaper fork extension. Record artboards as one video (MP4 or WebM) under the exports folder and return its path. Needs ffmpeg on the computer.
 - Each artboard plays its animations (CSS animations and transitions in write_html, SVG animations, videos, Lottie) for their own length: finite ones to their end, endless loops for one cycle. An artboard with no animation is held for 3 s. durationMs sets one length for every artboard.
 - Artboards follow one another in the given order, or in reading order for a whole page (a slide deck becomes a video). Artboards of another size are fitted into the first one's frame.
+- For a whole page it follows the page's timeline (set_timeline): scene lengths, transitions, captions and the soundtrack.
 - Frames are captured one by one at fixed moments, so the motion is smooth. Shaders stay still.`,
     input: z.object({
       pageId: pageIdParam.optional(),

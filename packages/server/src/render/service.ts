@@ -20,7 +20,7 @@ import type { FontService } from '../fonts/fonts.ts';
 import type { HeadlessRenderer } from './headless.ts';
 import { collectSlideTextScript } from './pptx-slide.ts';
 import { settleAnimationsInPage } from './headless.ts';
-import { animationLengthScript, MAX_BOARD_MS, STILL_MS } from './video.ts';
+import { addCaptionScript, animationLengthScript, MAX_BOARD_MS, STILL_MS } from './video.ts';
 
 
 /** Pages whose measured layout is kept for the next read. */
@@ -453,7 +453,7 @@ export class RenderService {
   async videoFrames(
     doc: PaperDocument,
     nodeId: string,
-    opts: { fps: number; durationMs: number | null; maxWidth: number; scale?: number },
+    opts: { fps: number; durationMs: number | null; maxWidth: number; scale?: number; caption?: string },
     onFrame: (png: Buffer, size: { width: number; height: number }, times: number) => Promise<void>
   ): Promise<{ width: number; height: number; durationMs: number; frames: number; moving: boolean }> {
     if (!this.headless.available) throw new Error('Video export needs Chrome, Edge, Brave or Chromium installed (or set OPENPAPER_BROWSER).');
@@ -490,6 +490,10 @@ export class RenderService {
         const el = await page.$(`[data-op-id="${nodeId.replace(/"/g, '\\"')}"]`);
         const rect = el ? await el.boundingBox() : null;
         if (!rect) throw new Error(`No rendered element found for node ${nodeId}`);
+        if (opts.caption) {
+          await page.evaluate('globalThis.__name ??= (f) => f');
+          await page.evaluate(addCaptionScript, nodeId, opts.caption);
+        }
         const shot = async () =>
           Buffer.from(
             (await page.screenshot({
