@@ -29,3 +29,13 @@ Fork-only code is marked "OpenPaper fork extension" in comments and tool descrip
 
 - `verticalAlign` is a text-run property, so `<sup>`, `<sub>` and spans with `vertical-align: super / sub` stay raised or lowered inside one text layer (footnote marks, formulas).
 - `<sup>` and `<sub>` add `font-size: smaller`, as browsers draw them. Copy as HTML keeps them.
+
+## Slide mode
+
+- A page is a deck; its artboards are the slides, in reading order (rows top to bottom, then left to right, as the N shortcut walks them).
+- Slides button in the top bar (Mod+Alt+S): a strip of live thumbnails under the canvas, the selected slide's speaker notes, Present and Presenter view. The agent's prompt box moves up while the strip is open.
+- Drag a thumbnail to reorder: slides swap canvas spots, so the canvas and the order agree (one undo step).
+- Present (Mod+Enter, or double-click a thumbnail): full window; arrows, Space, PageUp/PageDown, Home/End, click; Esc ends.
+- Presenter view: current slide, next slide, notes, timer in this window; the slides in a second window (allow pop-ups).
+- Notes are stored on the artboard (`attrs.notes`), set with the editor command `setNotes`.
+- Code: `apps/editor/src/editor/slides/`; small hooks in `EditorView.tsx`, `TopBar.tsx`, `shortcuts.ts`.

@@ -6,6 +6,8 @@ import { cancelGesture, endZoomMode, gestureKind, refreshGesture, resetModes, se
 import { isMacPlatform, matchBinding, type Modifier } from './hotkeys.ts';
 import * as act from './actions.ts';
 import { armPasteOnTop, pasteToReplace } from './clipboard.ts';
+import { setSlideView, slideView } from './slides/slides.ts';
+import { startShow } from './slides/SlideStrip.tsx';
 
 export const MAC = isMacPlatform();
 
@@ -125,6 +127,9 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'zoom-out', group: 'View', label: 'Zoom out', keys: ['-', 'Mod+-', 'Mod+Shift+-'], show: ['-', 'Mod+-'], repeat: true, run: () => zoomStep(-1) },
   { id: 'zoom-100', group: 'View', label: 'Zoom to 100%', keys: ['Shift+0', 'Mod+0'], run: () => zoomTo(1) },
   { id: 'zoom-fit', group: 'View', label: 'Zoom to fit', keys: ['Shift+1'], run: () => zoomToFit() },
+  // OpenPaper fork extension: slides.
+  { id: 'slides', group: 'View', label: 'Slides (thumbnails, order, notes)', keys: ['Mod+Alt+S'], run: () => setSlideView({ strip: !slideView().strip }) },
+  { id: 'present', group: 'View', label: 'Present from the selected slide', keys: ['Mod+Enter'], run: () => startShow(false) },
   {
     id: 'zoom-selection',
     group: 'View',
