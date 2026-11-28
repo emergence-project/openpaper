@@ -187,8 +187,8 @@ export function slideLayoutHtml(layout: SlideLayout, content: SlideContent, role
   }
 }
 
-/** Where the next slide goes: after the last slide in its row (five to a row), or below. */
-function nextSlideSpot(tx: Transaction, rootId: string, size: { width: number; height: number }): { x: number; y: number } {
+/** Where the next artboard goes: after the last one in its row (`perRow` to a row), or below. */
+export function nextBoardSpot(tx: Transaction, rootId: string, size: { width: number; height: number }, perRow = 5): { x: number; y: number } {
   const root = tx.getNode(rootId)!;
   const boards = root.children
     .map((id) => tx.getNode(id))
@@ -199,7 +199,7 @@ function nextSlideSpot(tx: Transaction, rootId: string, size: { width: number; h
   const ordered = deckReadingOrder(boards);
   const last = ordered[ordered.length - 1]!;
   const row = ordered.filter((b) => Math.abs(b.y - last.y) <= Math.min(b.height, last.height) * 0.2);
-  const spot = row.length >= 5 ? { x: row[0]!.x, y: Math.max(...row.map((b) => b.y + b.height)) + 300 } : { x: last.x + last.width + 200, y: last.y };
+  const spot = row.length >= perRow ? { x: row[0]!.x, y: Math.max(...row.map((b) => b.y + b.height)) + 300 } : { x: last.x + last.width + 200, y: last.y };
   const taken = topLevelBoxes(tx, root, null).some((b) => b.minX < spot.x + size.width && b.maxX > spot.x && b.minY < spot.y + size.height && b.maxY > spot.y);
   return taken ? findFreeSpot(topLevelBoxes(tx, root, null), size.width, size.height) : spot;
 }
@@ -222,7 +222,7 @@ export function addSlide(tx: Transaction, pageId: string, layout: SlideLayout, c
   }
   const html = slideLayoutHtml(layout, content, slideRoles(tx.getTokens()), size);
   const imported = importHtml(html, { sharedCss: '', nodeExists: (id) => !!tx.getNode(id) });
-  const spot = nextSlideSpot(tx, root.id, size);
+  const spot = nextBoardSpot(tx, root.id, size);
   const ins = insertImported(tx, imported.roots, root.id, 'insert-children', { placeTopLevel: () => spot });
   const id = ins.topLevelIds[0];
   if (!id) throw new OpError('The layout produced no slide');

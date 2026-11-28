@@ -88,3 +88,19 @@ Fork-only code is marked "OpenPaper fork extension" in comments and tool descrip
 - Layouts: title, section, agenda, title and bullets, two columns, quote, big number, image and text, closing (`packages/core/src/deck/layouts.ts`).
 - Colours and fonts come from the file's tokens when it has them (`--ink`, `--accent`, `--paper`, `--line`, `--font-display` …) as `var(--token)`, so new slides follow the design system and later token edits; otherwise a plain default.
 - Placeholder text only fills an empty layout from the editor; with content given, optional lines (kicker, subtitle, footer, caption) are left out unless sent.
+
+## App design
+
+- Size presets for artboards in the inspector (Position & size): phones (iPhone 16, 16 Pro Max, SE, Android), tablets (iPad mini, iPad Pro 11" / 13"), desktops, slides, social posts (4:5, square, story / reels / shorts, YouTube thumbnail) and print (A4, Letter), with a portrait / landscape swap.
+- App screens from templates: with nothing selected, the inspector's "App screens" adds one after the page's last artboard. Templates: home, list, detail, sign in, settings, onboarding (phone: status bar, tab bar, home indicator) and a desktop dashboard. Colours and fonts come from the file's tokens, as for slide layouts. MCP: `add_screen` (template, device, title / items / button).
+- Prototype links: the inspector's "Prototype" section (or `set_prototype_link`) makes a layer go to another artboard on the page, the next or previous one, or back to the screen shown before, when clicked in the show. Present (Mod+Enter) plays the screens as a clickable prototype; other clicks still go to the next screen.
+- Code: `packages/core/src/deck/screens.ts` (presets, templates, links), `apps/editor/src/editor/panels/AppDesign.tsx`, `apps/editor/src/editor/slides/prototype.ts`.
+
+## Video export
+
+- `export_video`, the export dialog (MP4 / WebM) and the slide strip's Video button record artboards as one video. The `export` tool's `mp4` / `webm` formats work too (they used to fail).
+- Each artboard plays its animations (CSS animations from `write_html`, SVG animations, videos, Lottie) for their own length: finite ones to their end, endless loops for one cycle. An artboard with nothing moving is held for 3 s; `durationMs` sets one length for all.
+- Artboards follow one another in reading order (a slide deck becomes a video); artboards of another size are fitted into the first one's frame.
+- Frames are taken at fixed moments (every animation is seeked, as in screenshots with a time), so the motion is smooth however slow the capture is. Shaders stay still.
+- Needs ffmpeg (`brew install ffmpeg` on a Mac, or `OPENPAPER_FFMPEG`); without it the export says how to install it. It is not bundled.
+- Code: `packages/server/src/render/video.ts` (ffmpeg, motion length), `RenderService.videoFrames`, `packages/server/src/tools/video-tools.ts`.

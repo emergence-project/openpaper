@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, Loader2, Play, X } from 'lucide-react';
+import { Download, Film, Loader2, Play, X } from 'lucide-react';
 import { getState, setState, toast, useEditor } from '../../state/store.ts';
 import { client, command } from '../../sync/session.ts';
 import { fitRect } from '../canvas/interactions.ts';
@@ -27,24 +27,42 @@ export function startShow(presenter = false) {
   setSlideView({ show: { index, presenter, startedAt: Date.now() } });
 }
 
-/** Download the page's slides as a PowerPoint file (text stays editable). */
-async function downloadPptx(): Promise<void> {
-  const s = getState();
-  if (!s.doc || !s.pageId) return;
-  const name = (s.doc.pages[s.pageId]?.name || 'Slides').replace(/[/\\:*?"<>|]/g, '_');
-  const out = await client.request<{ mimeType: string; data: string; warnings: string[] }>('export.pptx', { fileId: s.doc.id, pageId: s.pageId });
-  const binary = atob(out.data);
+/** Save base64 bytes from the server as a file. */
+function saveFile(base64: string, mimeType: string, fileName: string): void {
+  const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  const url = URL.createObjectURL(new Blob([bytes], { type: out.mimeType }));
+  const url = URL.createObjectURL(new Blob([bytes], { type: mimeType }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${name}.pptx`;
+  a.download = fileName;
   document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function pageFileName(): string {
+  const s = getState();
+  return ((s.pageId && s.doc?.pages[s.pageId]?.name) || 'Slides').replace(/[/\\:*?"<>|]/g, '_');
+}
+
+/** Download the page's slides as a PowerPoint file (text stays editable). */
+async function downloadPptx(): Promise<void> {
+  const s = getState();
+  if (!s.doc || !s.pageId) return;
+  const out = await client.request<{ mimeType: string; data: string; warnings: string[] }>('export.pptx', { fileId: s.doc.id, pageId: s.pageId });
+  saveFile(out.data, out.mimeType, `${pageFileName()}.pptx`);
   if (out.warnings.length) toast(out.warnings[0]!, 6000);
+}
+
+/** Download the page's slides as one MP4: each slide plays its animation, or shows for 3 s. */
+async function downloadVideo(): Promise<void> {
+  const s = getState();
+  if (!s.doc || !s.pageId) return;
+  const out = await client.request<{ mimeType: string; data: string; seconds: number }>('export.video', { fileId: s.doc.id, pageId: s.pageId, format: 'mp4', scale: 1 });
+  saveFile(out.data, out.mimeType, `${pageFileName()}.mp4`);
+  toast(`Video saved (${Math.round(out.seconds)} s)`);
 }
 
 function isInside(nodes: Record<string, { parentId: string | null }>, id: string, ancestor: string): boolean {
@@ -61,7 +79,7 @@ export function SlideStrip() {
   const readOnly = useEditor((s) => !!s.preview);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState<'' | 'pptx' | 'video'>('');
   const slides = strip ? slidesOf(doc, pageId) : [];
   const current = slides.find((sl) => selection.some((id) => doc?.nodes[id] && isInside(doc.nodes, id, sl.id)));
   const [notes, setNotes] = useState(current?.notes ?? '');
@@ -126,15 +144,28 @@ export function SlideStrip() {
         <button
           className="op-btn"
           title="Download as PowerPoint: each slide is a picture with its text as editable text boxes, notes included"
-          disabled={!slides.length || exporting}
+          disabled={!slides.length || !!exporting}
           onClick={() => {
-            setExporting(true);
+            setExporting('pptx');
             downloadPptx()
               .catch((error: unknown) => toast(error instanceof Error ? error.message : String(error), 6000))
-              .finally(() => setExporting(false));
+              .finally(() => setExporting(''));
           }}
         >
-          {exporting ? <Loader2 size={13} className="op-spin" /> : <Download size={13} />} PowerPoint
+          {exporting === 'pptx' ? <Loader2 size={13} className="op-spin" /> : <Download size={13} />} PowerPoint
+        </button>
+        <button
+          className="op-btn"
+          title="Download as an MP4 video: the slides in order, each playing its animation (a still slide shows for 3 s). Needs ffmpeg."
+          disabled={!slides.length || !!exporting}
+          onClick={() => {
+            setExporting('video');
+            downloadVideo()
+              .catch((error: unknown) => toast(error instanceof Error ? error.message : String(error), 8000))
+              .finally(() => setExporting(''));
+          }}
+        >
+          {exporting === 'video' ? <Loader2 size={13} className="op-spin" /> : <Film size={13} />} Video
         </button>
         <button className="op-icon-btn" title="Close slides" style={{ marginLeft: 'auto' }} onClick={() => setSlideView({ strip: false })}>
           <X size={14} />

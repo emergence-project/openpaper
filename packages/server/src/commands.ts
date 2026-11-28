@@ -8,7 +8,9 @@ import {
   findFreeSpot,
   FREEFORM_DISPLAY,
   importHtml,
+  addScreen,
   addSlide,
+  setPrototypeLink,
   insertComponent,
   insertImported,
   saveComponent,
@@ -264,6 +266,11 @@ export async function executeCommand(
         });
         return {};
       }
+      case 'addScreen':
+        return { ids: [addScreen(tx, cmd.pageId, cmd.template, { device: cmd.device })] };
+      case 'setLink':
+        setPrototypeLink(tx, cmd.nodeIds, cmd.target);
+        return {};
       case 'addSlide':
         return { ids: [addSlide(tx, cmd.pageId, cmd.layout)] };
       case 'setStylesheet': {
@@ -521,6 +528,10 @@ function labelFor(cmd: EditorCommand): string {
       return 'Edit speaker notes';
     case 'addSlide':
       return 'Add slide';
+    case 'addScreen':
+      return 'Add screen';
+    case 'setLink':
+      return 'Set prototype link';
     case 'setStylesheet':
       return 'Edit shared styles';
     case 'setDesignNotes':
