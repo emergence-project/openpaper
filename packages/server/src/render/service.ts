@@ -13,10 +13,12 @@ import {
   type LayoutMap,
   type NodeRecord,
   type PaperDocument,
+  type PptxText,
   type RenderContext,
 } from '@openpaper/core';
 import type { FontService } from '../fonts/fonts.ts';
 import type { HeadlessRenderer } from './headless.ts';
+import { collectSlideTextScript } from './pptx-slide.ts';
 
 
 /** Pages whose measured layout is kept for the next read. */
@@ -395,6 +397,49 @@ export class RenderService {
         return { width: r.width, height: r.height };
       }, nodeId)
     );
+  }
+
+  /**
+   * OpenPaper fork extension: one PowerPoint slide of an artboard. With `editableText`, plain text
+   * layers are read as text boxes and left out of the picture; the picture is a PNG at most
+   * `maxWidth` pixels wide.
+   */
+  async pptxSlide(
+    doc: PaperDocument,
+    nodeId: string,
+    opts: { editableText: boolean; maxWidth: number }
+  ): Promise<{ width: number; height: number; image: Buffer; texts: PptxText[]; skipped: number }> {
+    if (!this.headless.available) throw new Error('PowerPoint export needs Chrome, Edge, Brave or Chromium installed (or set OPENPAPER_BROWSER).');
+    const node = doc.nodes[nodeId]!;
+    const target = this.nodeTarget(doc, node, false);
+    const html = this.html(target);
+    const box = await this.headless.withDocument(html, { width: 1600, height: 1000 }, (page) =>
+      page.evaluate((id: string) => {
+        const el = document.querySelector(`[data-op-id="${CSS.escape(id)}"]`);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { x: r.left, y: r.top, width: r.width, height: r.height };
+      }, nodeId)
+    );
+    if (!box || box.width < 1 || box.height < 1) throw new Error(`No rendered element found for node ${nodeId}`);
+    const dsf = Math.min(2, opts.maxWidth / box.width, MAX_CANVAS_SIDE / Math.max(box.width, box.height));
+    const viewport = { width: Math.ceil(box.x + box.width) + 1, height: Math.ceil(box.y + box.height) + 1, deviceScaleFactor: dsf };
+    return this.headless.withDocument(html, viewport, async (page: Page) => {
+      await page.evaluate(() => (window as unknown as { __opFreezeShaders?: () => void }).__opFreezeShaders?.());
+      // Bundlers that keep function names wrap inner functions in __name(); the page has no such helper.
+      await page.evaluate('globalThis.__name ??= (f) => f');
+      const found = opts.editableText ? await page.evaluate(collectSlideTextScript, nodeId) : { texts: [], skipped: 0 };
+      const el = await page.$(`[data-op-id="${nodeId.replace(/"/g, '\\"')}"]`);
+      const rect = el ? await el.boundingBox() : null;
+      if (!rect) throw new Error(`No rendered element found for node ${nodeId}`);
+      const image = (await page.screenshot({
+        type: 'png',
+        clip: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+        captureBeyondViewport: true,
+        encoding: 'binary',
+      })) as Uint8Array;
+      return { width: box.width, height: box.height, image: Buffer.from(image), texts: found.texts, skipped: found.skipped };
+    });
   }
 
   /** One-page PDF of a node (vector text, embedded images). */

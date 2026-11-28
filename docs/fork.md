@@ -73,3 +73,18 @@ Fork-only code is marked "OpenPaper fork extension" in comments and tool descrip
   - `save_component`, `insert_component`.
   - `draw_design_system`: an artboard with swatches, fonts, type sizes, spacing and radius (through `var(--token)`), text classes as samples, other class names and copies of the components.
 - Ideas taken from Design Studio AI (library of tokens, components and notes; capture a selection as a component; folder import; drawing the system); no code from it.
+
+## PowerPoint export
+
+- `export_pptx` and the slide strip's PowerPoint button write a page's artboards as a .pptx, one slide per artboard in reading order.
+- Each slide is a picture of the artboard with its text on top as PowerPoint text boxes: font, size, colour, weight, italics, underline, alignment, line height, letter spacing and sup/sub carry over, so the slide looks like the canvas and its words stay editable.
+- Text that PowerPoint can't draw the same way (rotated, gradient fill, outline, shadow, filters, ellipsis) stays in the picture. `text: "picture"` makes picture-only slides.
+- Speaker notes become slide notes. The slide size follows the first artboard (1920×1080 → 13.33 × 7.5 in).
+- Code: `packages/core/src/deck/pptx.ts` (the file, no new dependency: zipped with fflate), `packages/server/src/render/pptx-slide.ts` (reads the text in the render page), `pagePptx` in `deck-tools.ts`.
+
+## Slide layouts
+
+- Slide strip: "＋ Add slide" adds a slide from a layout after the page's last slide (five to a row), at the size of the first slide. MCP: `add_slide` with the slide's text and notes.
+- Layouts: title, section, agenda, title and bullets, two columns, quote, big number, image and text, closing (`packages/core/src/deck/layouts.ts`).
+- Colours and fonts come from the file's tokens when it has them (`--ink`, `--accent`, `--paper`, `--line`, `--font-display` …) as `var(--token)`, so new slides follow the design system and later token edits; otherwise a plain default.
+- Placeholder text only fills an empty layout from the editor; with content given, optional lines (kicker, subtitle, footer, caption) are left out unless sent.
