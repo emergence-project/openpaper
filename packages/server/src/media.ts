@@ -24,8 +24,17 @@ export const MOTION_MIME: Record<string, string> = {
   '.json': 'application/json',
 };
 
+/** OpenPaper fork extension: audio files (a page's soundtrack for video export). */
+export const AUDIO_MIME: Record<string, string> = {
+  '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.aac': 'audio/aac',
+};
+
 /** Every type the media store holds, by extension. */
-export const MEDIA_MIME: Record<string, string> = { ...IMAGE_MIME, ...MOTION_MIME };
+export const MEDIA_MIME: Record<string, string> = { ...IMAGE_MIME, ...MOTION_MIME, ...AUDIO_MIME };
 
 const EXT_FOR_MIME: Record<string, string> = Object.fromEntries(
   Object.entries(MEDIA_MIME).map(([ext, mime]) => [mime, ext === '.jpeg' ? '.jpg' : ext])
@@ -82,8 +91,8 @@ export class MediaStore {
   /** Copy a local image file (from a `paper-asset://` URL or absolute path) into the store; video and Lottie files with `motion`. */
   async putLocalFile(filePath: string, motion = false): Promise<StoredMedia> {
     const ext = extname(filePath).toLowerCase();
-    const mime = IMAGE_MIME[ext] ?? (motion ? (ext === '.lottie' ? DOTLOTTIE_MIME : MOTION_MIME[ext]) : undefined);
-    if (!mime) throw new Error(`Only ${motion ? 'video, Lottie' : 'image'} files can be used (${filePath})`);
+    const mime = IMAGE_MIME[ext] ?? (motion ? (ext === '.lottie' ? DOTLOTTIE_MIME : (MOTION_MIME[ext] ?? AUDIO_MIME[ext])) : undefined);
+    if (!mime) throw new Error(`Only ${motion ? 'video, Lottie, audio' : 'image'} files can be used (${filePath})`);
     // UNC paths (\\host\share) would send the user's Windows credentials to that host.
     if (/^[\\/]{2}/.test(filePath)) throw new Error(`Network paths can't be used (${filePath})`);
     const info = await stat(filePath);
@@ -133,6 +142,13 @@ export function sniffMime(data: Buffer): string | null {
   if (data.length >= 12 && data.toString('ascii', 0, 4) === 'RIFF' && data.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
   if (data.length >= 12 && data.toString('ascii', 4, 12).startsWith('ftypavi')) return 'image/avif';
   if (data.length >= 2 && data.toString('ascii', 0, 2) === 'BM') return 'image/bmp';
+  // Audio (fork extension): MP3 (ID3 tag or frame sync), AAC (ADTS), WAV, Ogg, M4A.
+  if (data.length >= 3 && data.toString('ascii', 0, 3) === 'ID3') return 'audio/mpeg';
+  if (data.length >= 2 && data[0] === 0xff && (data[1]! & 0xf6) === 0xf0) return 'audio/aac';
+  if (data.length >= 2 && data[0] === 0xff && (data[1]! & 0xe0) === 0xe0) return 'audio/mpeg';
+  if (data.length >= 12 && data.toString('ascii', 0, 4) === 'RIFF' && data.toString('ascii', 8, 12) === 'WAVE') return 'audio/wav';
+  if (data.length >= 4 && data.toString('ascii', 0, 4) === 'OggS') return 'audio/ogg';
+  if (data.length >= 12 && data.toString('ascii', 4, 8) === 'ftyp' && /^M4[AB]/.test(data.toString('ascii', 8, 12))) return 'audio/mp4';
   // ISO media (MP4, MOV) other than the still-image brands (AVIF above, HEIF).
   if (data.length >= 12 && data.toString('ascii', 4, 8) === 'ftyp' && !/^(avi|hei|hev|mif|msf)/.test(data.toString('ascii', 8, 12))) return 'video/mp4';
   if (data.length >= 4 && data.readUInt32BE(0) === 0x1a45dfa3) return 'video/webm';

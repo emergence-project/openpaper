@@ -56,18 +56,21 @@ export class VideoEncoder {
     private readonly outPath: string,
     private readonly format: VideoFormat,
     private readonly fps: number,
-    private readonly background = 'black'
+    private readonly background = 'black',
+    /** `size`: a fixed output size (else the first frame's); `intermediate`: a quick near-lossless MP4 for joining later. */
+    private readonly opts: { size?: { width: number; height: number }; intermediate?: boolean } = {}
   ) {}
 
   /** Starts ffmpeg once the output size is known (the first frame's size, rounded down to even). */
   private start(width: number, height: number) {
     const ffmpeg = findFfmpeg();
     if (!ffmpeg) throw ffmpegMissing();
-    const w = Math.max(2, Math.floor(width / 2) * 2);
-    const h = Math.max(2, Math.floor(height / 2) * 2);
+    const w = Math.max(2, Math.floor((this.opts.size?.width ?? width) / 2) * 2);
+    const h = Math.max(2, Math.floor((this.opts.size?.height ?? height) / 2) * 2);
     const fit = `scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=${this.background},setsar=1`;
-    const codec =
-      this.format === 'mp4'
+    const codec = this.opts.intermediate
+      ? ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '12', '-pix_fmt', 'yuv420p']
+      : this.format === 'mp4'
         ? ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart']
         : ['-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '32', '-row-mt', '1', '-pix_fmt', 'yuv420p'];
     const args = ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(this.fps), '-c:v', 'png', '-i', '-', '-vf', fit, '-r', String(this.fps), ...codec, '-an', this.outPath];
@@ -135,4 +138,101 @@ export function animationLengthScript(boardId: string): number {
   }
   const lottie = (window as unknown as { __opLottieDurationMs?: () => number }).__opLottieDurationMs?.() ?? 0;
   return Math.max(end, lottie);
+}
+
+const XFADE: Record<string, string> = {
+  fade: 'fade',
+  'fade-black': 'fadeblack',
+  'slide-left': 'slideleft',
+  'slide-up': 'slideup',
+  wipe: 'wipeleft',
+  zoom: 'zoomin',
+};
+
+/**
+ * Join scene clips (same size and frame rate) into one video with transitions between them and an
+ * optional soundtrack, which is cut to the video's length and faded out at the end.
+ */
+export async function joinScenes(
+  clips: Array<{ path: string; ms: number; transition: string }>,
+  outPath: string,
+  opts: { format: VideoFormat; fps: number; soundtrack?: string | null; transitionMs: number }
+): Promise<{ durationMs: number }> {
+  const ffmpeg = findFfmpeg();
+  if (!ffmpeg) throw ffmpegMissing();
+  const inputs = clips.flatMap((c) => ['-i', c.path]);
+  const filters: string[] = clips.map((_, i) => `[${i}:v]fps=${opts.fps},settb=AVTB,format=yuv420p[s${i}]`);
+  let cur = 's0';
+  let length = clips[0]!.ms;
+  for (let i = 1; i < clips.length; i++) {
+    const clip = clips[i]!;
+    const kind = XFADE[clip.transition];
+    const out = `v${i}`;
+    // A transition overlaps both scenes; it can't be longer than half of either.
+    const d = kind ? Math.min(opts.transitionMs, clip.ms / 2, clips[i - 1]!.ms / 2) : 0;
+    if (kind && d >= 1000 / opts.fps) {
+      filters.push(`[${cur}][s${i}]xfade=transition=${kind}:duration=${(d / 1000).toFixed(3)}:offset=${((length - d) / 1000).toFixed(3)}[${out}]`);
+      length += clip.ms - d;
+    } else {
+      filters.push(`[${cur}][s${i}]concat=n=2:v=1:a=0[${out}]`);
+      length += clip.ms;
+    }
+    cur = out;
+  }
+  const args = ['-hide_banner', '-loglevel', 'error', '-y', ...inputs];
+  if (opts.soundtrack) {
+    const seconds = length / 1000;
+    const fade = Math.min(1.5, seconds / 4);
+    args.push('-i', opts.soundtrack);
+    filters.push(`[${clips.length}:a]atrim=0:${seconds.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=out:st=${(seconds - fade).toFixed(3)}:d=${fade.toFixed(3)}[a]`);
+  }
+  args.push('-filter_complex', filters.join(';'), '-map', `[${cur}]`);
+  if (opts.soundtrack) args.push('-map', '[a]', ...(opts.format === 'mp4' ? ['-c:a', 'aac', '-b:a', '192k'] : ['-c:a', 'libopus', '-b:a', '160k']));
+  else args.push('-an');
+  args.push(
+    ...(opts.format === 'mp4'
+      ? ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart']
+      : ['-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '32', '-row-mt', '1', '-pix_fmt', 'yuv420p']),
+    '-r',
+    String(opts.fps),
+    outPath
+  );
+  await new Promise<void>((resolve, reject) => {
+    let err = '';
+    const proc = spawn(ffmpeg, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    proc.stderr!.on('data', (c: Buffer) => {
+      if (err.length < 8000) err += c.toString();
+    });
+    proc.on('error', reject);
+    proc.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg failed (${code}): ${err.trim().split('\n').slice(-3).join(' ') || 'no output'}`))));
+  });
+  return { durationMs: length };
+}
+
+/** Runs inside the render page: a caption (subtitle) at the bottom of the artboard. */
+export function addCaptionScript(boardId: string, text: string): void {
+  const board = document.querySelector(`[data-op-id="${CSS.escape(boardId)}"]`) as HTMLElement | null;
+  if (!board || !text) return;
+  if (getComputedStyle(board).position === 'static') board.style.position = 'relative';
+  const size = Math.max(14, Math.round(Math.min(board.offsetWidth, board.offsetHeight * 0.75) * 0.042));
+  const cap = document.createElement('div');
+  cap.textContent = text;
+  cap.style.cssText = [
+    'position:absolute',
+    'left:50%',
+    'bottom:7%',
+    'transform:translateX(-50%)',
+    'max-width:86%',
+    'width:max-content',
+    'box-sizing:border-box',
+    `padding:${Math.round(size * 0.4)}px ${Math.round(size * 0.75)}px`,
+    `border-radius:${Math.round(size * 0.4)}px`,
+    'background:rgba(0,0,0,0.66)',
+    'color:#fff',
+    `font:600 ${size}px/1.35 var(--font-body, Inter, system-ui, sans-serif)`,
+    'text-align:center',
+    'white-space:pre-wrap',
+    'z-index:2147483647',
+  ].join(';');
+  board.append(cap);
 }

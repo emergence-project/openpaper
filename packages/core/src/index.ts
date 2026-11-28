@@ -23,6 +23,7 @@ export * from './deck/pptx.ts';
 export * from './deck/layouts.ts';
 export * from './deck/screens.ts';
 export * from './deck/cards.ts';
+export * from './deck/timeline.ts';
 export * from './query/info.ts';
 export * from './query/find-nodes.ts';
 export * from './tokens/tokens.ts';
