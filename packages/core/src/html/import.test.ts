@@ -305,3 +305,30 @@ describe('superscript and subscript (fork extension)', () => {
     expect(again.textRuns?.[1]?.styles?.verticalAlign).toBe('super');
   });
 });
+
+describe('list markers (fork extension)', () => {
+  const markers = (n: ImportedNode): string[] => [
+    ...(n.label === 'Marker' ? [n.textValue ?? n.children[0]?.textValue ?? '?'] : []),
+    ...n.children.flatMap(markers),
+  ];
+
+  it('draws bullets and numbers as marker layers next to the item text', () => {
+    const r = importHtml('<ul style="font-size:20px"><li>One</li><li>Two<ul><li>Inner</li></ul></li></ul><ol start="3"><li>c</li><li value="9">i</li><li>j</li></ol>');
+    // Absolute layers come after the flow ones, so a nested list's marker is listed before its item's.
+    expect(r.roots.flatMap(markers)).toEqual(['•', '◦', '•', '3.', '9.', '10.']);
+    const item = r.roots[0]!.children[0]!;
+    expect(item.styles.display).toBe('flex');
+    expect(item.styles.flexDirection ?? 'row').toBe('row');
+    expect(item.children.map((c) => c.label).sort()).toEqual(['Item', 'Marker']);
+  });
+
+  it('follows list-style-type from the list or a stylesheet, and none keeps the item plain', () => {
+    const r = importHtml('<style>.r { list-style-type: upper-roman } .plain { list-style: none }</style><ol class="r"><li>a</li><li>b</li><li>c</li><li>d</li></ol><ol style="list-style-type:lower-alpha" reversed><li>x</li><li>y</li></ol><ul class="plain"><li>p</li></ul>');
+    expect(r.roots.flatMap(markers)).toEqual(['I.', 'II.', 'III.', 'IV.', 'b.', 'a.']);
+  });
+
+  it('leaves items restyled as flex rows alone', () => {
+    const r = importHtml('<ul><li style="display:flex;gap:8px"><span>a</span><span>b</span></li></ul>');
+    expect(r.roots.flatMap(markers)).toEqual([]);
+  });
+});

@@ -355,6 +355,7 @@ Markup rules:
 - Lay out with flexbox — display: flex, padding and gap.
 - position: absolute is fine for decoration, but never stretch one absolute element over a whole artboard: it would catch the clicks meant for the layers beneath it.
 - Not supported: margin and display: inline. Create space with padding and gap.
+- OpenPaper fork extension, lists: <ul> / <ol> items keep their bullets and numbers (list-style-type, start, value and reversed work; list-style: none drops them). Each item is a row with a Marker layer outside it, as browsers draw it, so give the list padding-left.
 - OpenPaper fork extension, grids and tables: display: grid with grid-template-columns works, and a <table> becomes a grid with one layer per cell (colspan / rowspan become spans, columns line up). Use them for tables, comparison charts and card grids.
 - display: block suits leaf elements such as text and shapes; containers should use flex.
 - Sizing is always border-box.

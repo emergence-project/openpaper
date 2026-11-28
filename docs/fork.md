@@ -49,3 +49,9 @@ Fork-only code is marked "OpenPaper fork extension" in comments and tool descrip
 - Fonts load by family name from Google Fonts. Images next to the deck come along; `/_blob/…` images (uploaded to the artifact) and `::before` / `::after` content (page counters) do not, and the tool says so.
 - `export_deck` writes a page's artboards back as a deck folder under the exports folder: slide ids, notes and sections survive a round trip, the shared stylesheet becomes `deck.css`, the fonts in use become `faces`, and media files are copied to `project/slides/assets/`.
 - Format code: `packages/core/src/deck/deck.ts`; tools: `packages/server/src/tools/deck-tools.ts`.
+
+## List markers
+
+- `<ul>` / `<ol>` items keep their bullets and numbers (`packages/core/src/html/lists.ts`). Upstream dropped them.
+- Each `<li>` becomes a flex row with a "Marker" layer placed outside it (absolute, right of the item's left edge), as browsers draw `list-style-position: outside`, so wrapped lines stay under the text.
+- Nested lists use •, ◦, ▪. `list-style-type` (decimal, alpha, roman, disc, circle, square), `start`, `value` and `reversed` work; `list-style: none` and items restyled as flex or block have no marker.
