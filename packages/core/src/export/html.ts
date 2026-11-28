@@ -45,7 +45,8 @@ export function nodesToHtml(reader: DocReader, ids: string[], opts: { resolveUrl
     // Text renders pre-wrap: say so when the text needs it, so line breaks survive a paste.
     if (node.component === 'Text' && !styles.whiteSpace && /\n| {2}/.test(node.textValue ?? '')) styles.whiteSpace = 'pre-wrap';
     const css = styleMapToCss(styles);
-    const name = node.labelIsModified ? ` layer-name="${escAttr(node.label)}"` : '';
+    // The layer's class names travel with it (the shared stylesheet can then restyle a pasted copy).
+    const name = `${node.labelIsModified ? ` layer-name="${escAttr(node.label)}"` : ''}${node.attrs?.class ? ` class="${escAttr(node.attrs.class)}"` : ''}`;
     const style = css ? ` style="${escAttr(css)}"` : '';
     if (node.component === 'SVG') {
       const markup = scopeSvgIds(node.svg ?? '<svg xmlns="http://www.w3.org/2000/svg"></svg>', `_${node.id}_`);

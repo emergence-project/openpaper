@@ -66,6 +66,7 @@ export async function executeCommand(
     return live.transact(actor, 'Paste', (tx) => {
       const importRoots = () => {
         const imported = importHtml(cmd.html, {
+          sharedCss: tx.getStylesheet(),
           resolveImage: (u) => (resolved.has(u) ? resolved.get(u) : undefined),
           resolveMedia: (u) => (media.has(u) ? media.get(u) : undefined),
           nodeExists: (id) => !!tx.getNode(id),

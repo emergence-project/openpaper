@@ -39,6 +39,7 @@ interface Touched {
   pageList?: PaperDocument['pageList'];
   tokens?: PaperDocument['tokens'];
   keyframes?: PaperDocument['keyframes'];
+  stylesheet?: PaperDocument['stylesheet'];
   users?: PaperDocument['users'];
   name?: string;
 }
@@ -89,6 +90,7 @@ function touched(doc: PaperDocument, forward: Patch, inverse: Patch): Touched {
     pageList: either((p) => !!p.pageList) ? doc.pageList : undefined,
     tokens: either((p) => !!p.tokens) ? doc.tokens : undefined,
     keyframes: either((p) => !!p.keyframes) ? doc.keyframes : undefined,
+    stylesheet: either((p) => p.stylesheet !== undefined) ? (doc.stylesheet ?? '') : undefined,
     users: either((p) => !!p.users) ? doc.users : undefined,
     name: either((p) => p.meta?.name !== undefined) ? doc.name : undefined,
   };
@@ -107,6 +109,7 @@ function restrict(patch: Patch, kept: Patch): Patch {
   if (patch.pageList && kept.pageList) out.pageList = patch.pageList;
   if (patch.tokens && kept.tokens) out.tokens = patch.tokens;
   if (patch.keyframes && kept.keyframes) out.keyframes = patch.keyframes;
+  if (patch.stylesheet !== undefined && kept.stylesheet !== undefined) out.stylesheet = patch.stylesheet;
   if (patch.users && kept.users) out.users = patch.users;
   if (patch.meta) {
     out.meta = { ...patch.meta };
@@ -304,6 +307,7 @@ export class LiveDocument {
     if (patch.pageList && current.pageList === expected.pageList) filtered.pageList = patch.pageList;
     if (patch.tokens && current.tokens === expected.tokens) filtered.tokens = patch.tokens;
     if (patch.keyframes && current.keyframes === expected.keyframes) filtered.keyframes = patch.keyframes;
+    if (patch.stylesheet !== undefined && (current.stylesheet ?? '') === expected.stylesheet) filtered.stylesheet = patch.stylesheet;
     if (patch.users && current.users === expected.users) filtered.users = patch.users;
     if (patch.comments) {
       const unchanged = (id: string) => current.comments[id] === expected.comments.get(id);

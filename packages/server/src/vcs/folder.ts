@@ -22,7 +22,7 @@ import { writeFileAtomic } from '../fs-utils.ts';
  *
  *   openpaper.json   the file: id, name, pages in order
  *   pages/<id>.json  one page's layers, parents before children, one property per line
- *   tokens.json      design tokens and @keyframes (absent when there are none)
+ *   tokens.json      design tokens, @keyframes and the shared stylesheet (absent when there are none)
  *   comments.json    comment threads (absent when there are none)
  *   assets/          the images, videos and Lottie files the design uses, named by content hash
  *   README.md        what the folder is, for people browsing the repository
@@ -158,7 +158,8 @@ export function designFiles(doc: PaperDocument, id = doc.id): Map<string, string
   files.set(MANIFEST, json(manifest));
   for (const [pageId, nodes] of pages) files.set(pageFile(pageId), json({ page: pageId, nodes } satisfies PageFile));
   const keyframes = doc.keyframes ?? [];
-  if (doc.tokens.length || keyframes.length) files.set(TOKENS, json({ tokens: doc.tokens, keyframes }));
+  const stylesheet = doc.stylesheet ?? '';
+  if (doc.tokens.length || keyframes.length || stylesheet) files.set(TOKENS, json({ tokens: doc.tokens, keyframes, ...(stylesheet ? { stylesheet } : {}) }));
   const threads = Object.values(doc.comments).sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
   const users = doc.users ?? {};
   if (threads.length || Object.keys(users).length) files.set(COMMENTS, json({ threads, users }));
@@ -168,7 +169,7 @@ export function designFiles(doc: PaperDocument, id = doc.id): Map<string, string
 /** Media files (`<hash>.<ext>`) the document refers to. */
 export function mediaNames(doc: PaperDocument): Set<string> {
   const names = new Set<string>();
-  const text = JSON.stringify([doc.nodes, doc.tokens, doc.keyframes ?? []]);
+  const text = JSON.stringify([doc.nodes, doc.tokens, doc.keyframes ?? [], doc.stylesheet ?? '']);
   for (const m of text.matchAll(MEDIA_REF)) names.add(m[1]!);
   return names;
 }
@@ -235,7 +236,7 @@ export function parseDesign(read: (path: string) => string | undefined, opts: { 
   // A folder can come from anyone's repository: its SVG is cleaned like imported SVG (as FileStore.load does).
   for (const node of Object.values(nodes)) if (node.svg) node.svg = cleanSvgMarkup(node.svg);
   const tokensText = read(TOKENS);
-  const tokens = tokensText ? (JSON.parse(tokensText) as { tokens?: TokenRecord[]; keyframes?: KeyframesRecord[] }) : {};
+  const tokens = tokensText ? (JSON.parse(tokensText) as { tokens?: TokenRecord[]; keyframes?: KeyframesRecord[]; stylesheet?: string }) : {};
   const commentsText = read(COMMENTS);
   const comments = commentsText ? (JSON.parse(commentsText) as { threads?: CommentThread[]; users?: Record<string, CommentUser> }) : {};
   return normalizeDocument({
@@ -249,6 +250,7 @@ export function parseDesign(read: (path: string) => string | undefined, opts: { 
     nodes,
     tokens: tokens.tokens ?? [],
     keyframes: tokens.keyframes ?? [],
+    ...(typeof tokens.stylesheet === 'string' && tokens.stylesheet ? { stylesheet: tokens.stylesheet } : {}),
     comments: Object.fromEntries((comments.threads ?? []).map((t) => [t.id, t])),
     ...(comments.users && Object.keys(comments.users).length ? { users: comments.users } : {}),
     counters: countersFor(nodes, pages),
@@ -274,7 +276,7 @@ export function sameDesign(a: PaperDocument, b: PaperDocument, id?: string): boo
 /** What a changed path in the design folder is, in the design's own terms. */
 export function changeLabel(path: string, doc: PaperDocument | undefined): string {
   if (path === MANIFEST) return 'Page list and file name';
-  if (path === TOKENS) return 'Tokens and animations';
+  if (path === TOKENS) return 'Tokens, animations and shared styles';
   if (path === COMMENTS) return 'Comments';
   if (path === README) return 'Readme';
   if (path === GITATTRIBUTES) return 'Git settings';

@@ -214,3 +214,26 @@ describe('rich text runs', () => {
     expect(jsx).toContain("Read the <span style={{ color: 'var(--link)', fontWeight: 600 }}>docs</span>{'  '}first");
   });
 });
+
+describe('shared stylesheet and class names (fork extension)', () => {
+  it('reads the shared stylesheet before the snippet and keeps class names', () => {
+    const r = importHtml('<div class="card  big"><p class="title">Hi</p></div>', { sharedCss: '.card { padding: 24px } .title { font-size: 48px }' });
+    const card = r.roots[0]!;
+    expect(card.styles.padding).toBe('24px');
+    expect(card.attrs).toEqual({ class: 'card big' });
+    const title = card.children[0]!;
+    expect(title.styles.fontSize).toBe('48px');
+    expect(title.attrs?.class).toBe('title');
+  });
+
+  it("lets the snippet's own <style> and inline styles win over the shared sheet", () => {
+    const r = importHtml('<style>.card { padding: 8px }</style><p class="card" style="color: red">Hi</p>', { sharedCss: '.card { padding: 24px; color: blue }' });
+    expect(r.roots[0]!.styles.padding).toBe('8px');
+    expect(r.roots[0]!.children[0]!.styles.color).toBe('red');
+  });
+
+  it('cannot close the injected <style> early', () => {
+    const r = importHtml('<div class="a">x</div>', { sharedCss: '.a { color: red } </style><div>injected</div>' });
+    expect(JSON.stringify(r.roots)).not.toContain('injected');
+  });
+});

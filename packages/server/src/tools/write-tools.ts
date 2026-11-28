@@ -103,7 +103,7 @@ const FAMILIES: Record<string, string[]> = {
 };
 
 /** Merge a style patch into a node. Returns the input keys that ended up inert. */
-function applyStyles(tx: Transaction, node: NodeRecord, input: Record<string, string | number>): string[] {
+export function applyStyles(tx: Transaction, node: NodeRecord, input: Record<string, string | number>): string[] {
   const parent = node.parentId ? tx.getNode(node.parentId) : undefined;
   let ignored: string[] = [];
   tx.updateNode(node.id, (n) => {
@@ -178,6 +178,7 @@ export async function writeHtml(call: Call): Promise<HandlerResult> {
     let imported;
     try {
       imported = importHtml(html, {
+        sharedCss: tx.getStylesheet(),
         resolveImage: (url) => (resolved.has(url) ? resolved.get(url) : undefined),
         resolveMedia: (url) => (media.has(url) ? media.get(url) : undefined),
         nodeExists: (id) => !!tx.getNode(id),

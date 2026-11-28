@@ -37,6 +37,7 @@ import {
 } from './write-tools.ts';
 import { updateShader } from './shader-tools.ts';
 import { getKeyframes, setKeyframes } from './animation-tools.ts';
+import { getStylesheet, setStylesheet, updateClassStyles } from './stylesheet-tools.ts';
 
 const TOOL_TIMEOUT_MS = 60_000;
 
@@ -81,6 +82,9 @@ const HANDLERS: Record<string, (call: Call) => Promise<HandlerResult>> = {
   set_tokens: setTokens,
   get_keyframes: getKeyframes,
   set_keyframes: setKeyframes,
+  get_stylesheet: getStylesheet,
+  set_stylesheet: setStylesheet,
+  update_class_styles: updateClassStyles,
 };
 
 for (const name of TOOLS_BY_NAME.keys()) {
@@ -152,6 +156,12 @@ export function summarize(name: string, args: Record<string, any>): string {
       return 'Read animations';
     case 'set_keyframes':
       return `Updated ${n(args.keyframes)} animation(s)`;
+    case 'get_stylesheet':
+      return 'Read shared styles';
+    case 'set_stylesheet':
+      return 'Updated shared styles';
+    case 'update_class_styles':
+      return `Restyled class “${String(args.className ?? '')}”`;
     case 'finish_working_on_nodes':
       return 'Finished working';
     case 'export':

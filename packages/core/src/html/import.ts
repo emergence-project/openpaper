@@ -54,7 +54,7 @@ export interface ImportedNode {
   src?: string;
   /** Embed layers: the HTML document to run. */
   html?: string;
-  /** Media playback settings (`loop`, `speed`). */
+  /** Media playback settings (`loop`, `speed`); the element's `class` names (kept so layers can be restyled by class). */
   attrs?: Record<string, string>;
   isVisible: boolean;
   isLocked: boolean;
@@ -85,6 +85,25 @@ export interface ImportOptions {
   nodeExists?: (id: string) => boolean;
   /** Computed CSS `color` inherited from outside the snippet (for SVG currentColor). */
   defaultColor?: string;
+  /**
+   * The file's shared stylesheet (OpenPaper fork extension). It is read before the snippet's own
+   * `<style>` sheets, so `class` names resolve without repeating the CSS in every snippet.
+   */
+  sharedCss?: string;
+}
+
+/** The snippet with the shared stylesheet in front of it, as the first `<style>` sheet. */
+function withSharedCss(html: string, css: string | undefined): string {
+  if (!css?.trim()) return html;
+  return `<style>${css.replace(/<\/(style)/gi, '<\\/$1')}</style>${html}`;
+}
+
+/** The `class` names of an element, normalized (one space between names), or undefined when it has none. */
+function classNamesOf(el: Element | null): string | undefined {
+  const raw = el?.attribs.class;
+  if (!raw) return undefined;
+  const names = raw.split(/\s+/).filter(Boolean);
+  return names.length ? names.join(' ') : undefined;
 }
 
 export interface ImportResult {
@@ -374,7 +393,7 @@ function importedAnimationNames(roots: ImportedNode[]): Set<string> {
 // ---------------------------------------------------------------------------
 
 export function importHtml(html: string, opts: ImportOptions = {}): ImportResult {
-  const styled = parseStyledFragment(html);
+  const styled = parseStyledFragment(withSharedCss(html, opts.sharedCss));
   const warnings: string[] = [...styled.warnings];
   const keyframes = new Map(styled.keyframes.map((k) => [k.name, k]));
   const topLevel: Build[] = [];
@@ -403,17 +422,21 @@ export function importHtml(html: string, opts: ImportOptions = {}): ImportResult
     }
   };
 
-  const makeBuild = (node: ImportedNode, raw: StyleMap, tag: string, el: Element | null, parent: Build | null, inherited: StyleMap): Build => ({
-    node,
-    raw,
-    tag,
-    el,
-    parent,
-    children: [],
-    inheritedAtNode: inherited,
-    absolute: raw.position === 'absolute' || raw.position === 'fixed',
-    isReplaced: tag === 'img' || tag === 'svg' || tag === 'video' || tag === 'iframe' || tag === 'x-embed' || LOTTIE_TAGS.has(tag),
-  });
+  const makeBuild = (node: ImportedNode, raw: StyleMap, tag: string, el: Element | null, parent: Build | null, inherited: StyleMap): Build => {
+    const className = classNamesOf(el);
+    if (className && !node.cloneOf) node.attrs = { ...node.attrs, class: className };
+    return {
+      node,
+      raw,
+      tag,
+      el,
+      parent,
+      children: [],
+      inheritedAtNode: inherited,
+      absolute: raw.position === 'absolute' || raw.position === 'fixed',
+      isReplaced: tag === 'img' || tag === 'svg' || tag === 'video' || tag === 'iframe' || tag === 'x-embed' || LOTTIE_TAGS.has(tag),
+    };
+  };
 
   const attach = (build: Build, parent: Build | null) => {
     if (build.absolute) {

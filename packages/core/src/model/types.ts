@@ -162,6 +162,8 @@ export interface PaperDocument {
   tokens: TokenRecord[];
   /** `@keyframes` rules (absent in files written before animations were kept). */
   keyframes?: KeyframesRecord[];
+  /** Shared CSS (OpenPaper fork extension): every HTML import in this file reads it, so `class` names resolve without repeating a `<style>`. */
+  stylesheet?: string;
   comments: Record<string, CommentThread>;
   /** People who wrote comments in this file (display names for comment tools). */
   users?: Record<string, CommentUser>;

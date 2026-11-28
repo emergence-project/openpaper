@@ -1,6 +1,6 @@
 # OpenPaper MCP tools
 
-OpenPaper exposes 40 tools, compatible with Paper's MCP server (same names, parameters and response shapes).
+OpenPaper exposes 43 tools, compatible with Paper's MCP server (same names, parameters and response shapes).
 Generated from `packages/server/src/tools/definitions.ts` — do not edit by hand.
 
 - **Streamable HTTP:** `http://127.0.0.1:29880/mcp` (while OpenPaper is running)
@@ -365,10 +365,11 @@ Markup rules:
 - paper-gen:// URLs create AI-generated images. Only use them if the user asked for generated imagery, and read get_guide({ topic: "image-generation" }) first.
 - OpenPaper extension: <x-shader type="MeshGradient" …> adds a GPU shader layer (animated gradients, grain, dithering, glows, image filters). Read get_guide({ topic: "shaders" }) before using it.
 - OpenPaper extension, motion: the animation style plays on the canvas, with @keyframes from a <style> element in the same HTML; <video>, <x-lottie src> and <x-embed> (HTML and JavaScript run in a sandbox) add layers that play. Read get_guide({ topic: "animation" }) before adding motion.
+- OpenPaper fork extension, classes: class="…" works with the file's shared stylesheet (set_stylesheet) and with a <style> element in the same HTML. For a deck or a set of cards, send the CSS once with set_stylesheet, then write each piece with class names. Layers keep their class names, so update_class_styles restyles every layer of a class at once.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `html` | string | yes | HTML to turn into design nodes. Standard elements with inline CSS styles (a <style> element may define @keyframes). |
+| `html` | string | yes | HTML to turn into design nodes. Standard elements with inline CSS styles; class names resolve against the shared stylesheet and any <style> element (which may also define @keyframes). |
 | `targetNodeId` | string | yes | Target node. "insert-children" appends the new nodes inside it; "replace" removes it and puts the new nodes in its place. |
 | `mode` | "insert-children" \| "replace" | yes | "insert-children": add the new layers inside the target, after its existing children. "replace": put the new layers where the target was and remove the target. |
 | `fileId` | string | yes | The file to operate on. |
@@ -556,5 +557,43 @@ Returns one result per entry.
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `keyframes` | { name: string, css?: string, newName?: string, delete?: boolean }[] | yes | Keyframes edits, applied in order. |
+| `fileId` | string | yes | The file to operate on. |
+
+## `get_stylesheet`
+
+_File-scoped · readOnly_
+
+OpenPaper fork extension. The file's shared stylesheet (CSS every write_html and paste reads) and the class names layers carry, with how many layers use each.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `fileId` | string | yes | The file to operate on. |
+
+## `set_stylesheet`
+
+_File-scoped · destructive_
+
+OpenPaper fork extension. Set the file's shared stylesheet. Every later write_html and paste reads it before the snippet's own <style>, so class names resolve without sending the CSS again (send a deck's CSS once, then each slide's HTML with class="…").
+- Layers keep their own styles: changing the sheet does not restyle layers already on the canvas. Use update_class_styles for those.
+- @keyframes in the CSS become the file's keyframes (get_keyframes) and are not kept in the sheet.
+- :root custom properties that are not tokens are substituted at import; var(--token) references to design tokens stay live.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `css` | string | yes | CSS rules, e.g. ".card { padding: 24px; border-radius: 16px } .title { font-size: 48px }". |
+| `mode` | "replace" \| "append" |  | "replace" (default) swaps the whole sheet; "append" adds these rules after the current ones. |
+| `fileId` | string | yes | The file to operate on. |
+
+## `update_class_styles`
+
+_File-scoped · destructive_
+
+OpenPaper fork extension. Change styles on every layer that has a class (from the class attribute in write_html), e.g. make every "card" border blue in one call. Same style rules as update_styles; pass an empty string to remove a property. One undo step.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `className` | string | yes | One class name, without the dot, e.g. "card". |
+| `styles` | Record<string, string \| number> | yes | camelCase CSS properties to set, e.g. {"borderColor": "#2e6b57"}. |
+| `withinNodeId` | string |  | Only layers inside this node (e.g. one artboard). Omit for the whole file. |
 | `fileId` | string | yes | The file to operate on. |
 

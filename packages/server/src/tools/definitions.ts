@@ -447,9 +447,10 @@ Markup rules:
 - Local image files need absolute paper-asset:// URLs, e.g. <img src="paper-asset:///C:/Users/me/logo.svg">.
 - paper-gen:// URLs create AI-generated images. Only use them if the user asked for generated imagery, and read get_guide({ topic: "image-generation" }) first.
 - OpenPaper extension: <x-shader type="MeshGradient" …> adds a GPU shader layer (animated gradients, grain, dithering, glows, image filters). Read get_guide({ topic: "shaders" }) before using it.
-- OpenPaper extension, motion: the animation style plays on the canvas, with @keyframes from a <style> element in the same HTML; <video>, <x-lottie src> and <x-embed> (HTML and JavaScript run in a sandbox) add layers that play. Read get_guide({ topic: "animation" }) before adding motion.`,
+- OpenPaper extension, motion: the animation style plays on the canvas, with @keyframes from a <style> element in the same HTML; <video>, <x-lottie src> and <x-embed> (HTML and JavaScript run in a sandbox) add layers that play. Read get_guide({ topic: "animation" }) before adding motion.
+- OpenPaper fork extension, classes: class="…" works with the file's shared stylesheet (set_stylesheet) and with a <style> element in the same HTML. For a deck or a set of cards, send the CSS once with set_stylesheet, then write each piece with class names. Layers keep their class names, so update_class_styles restyles every layer of a class at once.`,
     input: z.object({
-      html: z.string().describe('HTML to turn into design nodes. Standard elements with inline CSS styles (a <style> element may define @keyframes).'),
+      html: z.string().describe('HTML to turn into design nodes. Standard elements with inline CSS styles; class names resolve against the shared stylesheet and any <style> element (which may also define @keyframes).'),
       targetNodeId: z
         .string()
         .describe('Target node. "insert-children" appends the new nodes inside it; "replace" removes it and puts the new nodes in its place.'),
@@ -703,6 +704,39 @@ Returns one result per entry.`,
         )
         .min(1)
         .describe('Keyframes edits, applied in order.'),
+    }),
+  },
+  // ---- shared stylesheet (OpenPaper fork extension) -------------------------
+  {
+    name: 'get_stylesheet',
+    scope: 'file',
+    annotations: { readOnlyHint: true },
+    description:
+      "OpenPaper fork extension. The file's shared stylesheet (CSS every write_html and paste reads) and the class names layers carry, with how many layers use each.",
+    input: z.object({}),
+  },
+  {
+    name: 'set_stylesheet',
+    scope: 'file',
+    annotations: { destructiveHint: true },
+    description: `OpenPaper fork extension. Set the file's shared stylesheet. Every later write_html and paste reads it before the snippet's own <style>, so class names resolve without sending the CSS again (send a deck's CSS once, then each slide's HTML with class="…").
+- Layers keep their own styles: changing the sheet does not restyle layers already on the canvas. Use update_class_styles for those.
+- @keyframes in the CSS become the file's keyframes (get_keyframes) and are not kept in the sheet.
+- :root custom properties that are not tokens are substituted at import; var(--token) references to design tokens stay live.`,
+    input: z.object({
+      css: z.string().describe('CSS rules, e.g. ".card { padding: 24px; border-radius: 16px } .title { font-size: 48px }".'),
+      mode: z.enum(['replace', 'append']).optional().describe('"replace" (default) swaps the whole sheet; "append" adds these rules after the current ones.'),
+    }),
+  },
+  {
+    name: 'update_class_styles',
+    scope: 'file',
+    annotations: { destructiveHint: true },
+    description: `OpenPaper fork extension. Change styles on every layer that has a class (from the class attribute in write_html), e.g. make every "card" border blue in one call. Same style rules as update_styles; pass an empty string to remove a property. One undo step.`,
+    input: z.object({
+      className: z.string().describe('One class name, without the dot, e.g. "card".'),
+      styles: z.record(z.string(), styleValue).describe('camelCase CSS properties to set, e.g. {"borderColor": "#2e6b57"}.'),
+      withinNodeId: z.string().optional().describe('Only layers inside this node (e.g. one artboard). Omit for the whole file.'),
     }),
   },
 ];
