@@ -39,6 +39,7 @@ import {
 import { updateShader } from './shader-tools.ts';
 import { getKeyframes, setKeyframes } from './animation-tools.ts';
 import { getStylesheet, setStylesheet, updateClassStyles } from './stylesheet-tools.ts';
+import { addScreenTool, setPrototypeLinkTool } from './app-tools.ts';
 import { addSlideTool, exportDeck, exportPptx, importDeck } from './deck-tools.ts';
 
 const TOOL_TIMEOUT_MS = 60_000;
@@ -90,6 +91,8 @@ const HANDLERS: Record<string, (call: Call) => Promise<HandlerResult>> = {
   export_deck: exportDeck,
   export_pptx: exportPptx,
   add_slide: addSlideTool,
+  add_screen: addScreenTool,
+  set_prototype_link: setPrototypeLinkTool,
   update_class_styles: updateClassStyles,
   get_design_system: getDesignSystem,
   import_design_system: importDesignSystem,
@@ -181,6 +184,10 @@ export function summarize(name: string, args: Record<string, any>): string {
       return 'Exported PowerPoint';
     case 'add_slide':
       return 'Added a slide';
+    case 'add_screen':
+      return 'Added a screen';
+    case 'set_prototype_link':
+      return 'Linked screens';
     case 'get_design_system':
       return 'Read the design system';
     case 'import_design_system':

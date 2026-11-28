@@ -1,6 +1,6 @@
 # OpenPaper MCP tools
 
-OpenPaper exposes 52 tools, compatible with Paper's MCP server (same names, parameters and response shapes).
+OpenPaper exposes 54 tools, compatible with Paper's MCP server (same names, parameters and response shapes).
 Generated from `packages/server/src/tools/definitions.ts` — do not edit by hand.
 
 - **Streamable HTTP:** `http://127.0.0.1:29880/mcp` (while OpenPaper is running)
@@ -643,6 +643,35 @@ Fields left out show placeholder text; "" leaves an optional line out. Edit the 
 | `pageId` | string |  | The page to operate on. Defaults to the page the user is viewing, which can change between calls — prefer passing explicit page ids. |
 | `content` | { kicker?: string, title?: string, subtitle?: string, bullets?: string[], items?: string[], left?: { heading?: string, bullets?: string[] }, right?: { heading?: string, bullets?: string[] }, quote?: string, author?: string, number?: string, label?: string, caption?: string, footer?: string, image?: string } |  | Slide text; see the layouts above. |
 | `notes` | string |  | Speaker notes. |
+| `fileId` | string | yes | The file to operate on. |
+
+## `add_screen`
+
+_File-scoped_
+
+OpenPaper fork extension. Add an app screen (an artboard) from a template after the page's last artboard, in the file's token colours and fonts (var(--token)).
+- Templates: home, list, detail, sign-in, settings, onboarding (phone screens with status bar, tab bar and home indicator) and dashboard (desktop: sidebar, stat cards, table).
+- device: iphone-16 (default, 393×852), iphone-16-pro-max, iphone-se, android, android-compact, ipad-mini, ipad-11, ipad-13, laptop, desktop (default for dashboard), desktop-hd; also slide-16-9, slide-4-3, instagram-post, instagram-square, story, youtube-thumbnail, a4, letter.
+- content: title, subtitle, items (rows, cards or stats), button. Edit the result like any layers; link screens with set_prototype_link.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `template` | "home" \| "list" \| "detail" \| "sign-in" \| "settings" \| "onboarding" \| "dashboard" | yes |  |
+| `device` | string |  | Device preset id (see above). |
+| `pageId` | string |  | The page to operate on. Defaults to the page the user is viewing, which can change between calls — prefer passing explicit page ids. |
+| `name` | string |  | Artboard name, e.g. "Home". |
+| `content` | { title?: string, subtitle?: string, items?: string[], button?: string } |  |  |
+| `fileId` | string | yes | The file to operate on. |
+
+## `set_prototype_link`
+
+_File-scoped_
+
+OpenPaper fork extension. Make layers clickable in the show (Present), so a page of screens plays as a prototype: clicking the layer goes to another artboard on the same page (its node id), "next" / "prev" in reading order, or "back" to the screen shown before. target null removes the link.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `links` | { nodeId: string, target: string \| null }[] | yes |  |
 | `fileId` | string | yes | The file to operate on. |
 
 ## `export_pptx`

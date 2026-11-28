@@ -801,6 +801,35 @@ Fields left out show placeholder text; "" leaves an optional line out. Edit the 
     }),
   },
   {
+    name: 'add_screen',
+    scope: 'file',
+    annotations: { destructiveHint: false },
+    description: `OpenPaper fork extension. Add an app screen (an artboard) from a template after the page's last artboard, in the file's token colours and fonts (var(--token)).
+- Templates: home, list, detail, sign-in, settings, onboarding (phone screens with status bar, tab bar and home indicator) and dashboard (desktop: sidebar, stat cards, table).
+- device: iphone-16 (default, 393×852), iphone-16-pro-max, iphone-se, android, android-compact, ipad-mini, ipad-11, ipad-13, laptop, desktop (default for dashboard), desktop-hd; also slide-16-9, slide-4-3, instagram-post, instagram-square, story, youtube-thumbnail, a4, letter.
+- content: title, subtitle, items (rows, cards or stats), button. Edit the result like any layers; link screens with set_prototype_link.`,
+    input: z.object({
+      template: z.enum(['home', 'list', 'detail', 'sign-in', 'settings', 'onboarding', 'dashboard']),
+      device: z.string().optional().describe('Device preset id (see above).'),
+      pageId: pageIdParam.optional(),
+      name: z.string().optional().describe('Artboard name, e.g. "Home".'),
+      content: z
+        .object({ title: z.string().optional(), subtitle: z.string().optional(), items: z.array(z.string()).optional(), button: z.string().optional() })
+        .optional(),
+    }),
+  },
+  {
+    name: 'set_prototype_link',
+    scope: 'file',
+    annotations: { destructiveHint: false },
+    description: `OpenPaper fork extension. Make layers clickable in the show (Present), so a page of screens plays as a prototype: clicking the layer goes to another artboard on the same page (its node id), "next" / "prev" in reading order, or "back" to the screen shown before. target null removes the link.`,
+    input: z.object({
+      links: z
+        .array(z.object({ nodeId: z.string().describe('The layer to click (a button, row, tab …).'), target: z.string().nullable().describe('Artboard id, "next", "prev", "back", or null.') }))
+        .min(1),
+    }),
+  },
+  {
     name: 'export_pptx',
     scope: 'file',
     annotations: { readOnlyHint: true },

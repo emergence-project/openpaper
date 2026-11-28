@@ -114,3 +114,22 @@ describe('design system', () => {
     expect(jsx).toContain('42%');
   });
 });
+
+describe('app design', () => {
+  it('adds screens from templates and links them for the show', async () => {
+    const fileId = body(await call('create_file', { name: 'App' })).fileId;
+    await call('open_file', { fileId });
+    const list = body(await call('add_screen', { fileId, template: 'list', name: 'Papers', content: { items: ['First paper'] } }));
+    expect(list).toMatchObject({ name: 'Papers', width: 393, height: 852 });
+    const detail = body(await call('add_screen', { fileId, template: 'detail', device: 'android' }));
+    expect(detail.width).toBe(412);
+    const hit = body(await call('find_nodes', { fileId, nodeId: list.nodeId, textValue: 'First paper' }));
+    const textId = (hit.nodes ?? hit.results ?? hit)[0].id;
+    const linked = body(await call('set_prototype_link', { fileId, links: [{ nodeId: textId, target: detail.nodeId }] }));
+    expect(linked.linked).toBe(1);
+    const wrong = await call('set_prototype_link', { fileId, links: [{ nodeId: textId, target: textId }] });
+    expect(wrong.isError).toBe(true);
+    const bad = await call('add_screen', { fileId, template: 'home', device: 'fax' });
+    expect(bad.isError).toBe(true);
+  });
+});

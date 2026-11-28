@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useEditor } from '../../state/store.ts';
 import { SlideFrame } from './SlideFrame.tsx';
 import { setSlideView, slideView, slidesOf, useSlideView, type Slide } from './slides.ts';
+import { followLink, hoverCursor, linkAt } from './prototype.ts';
 
 /** Largest scale that fits a slide in a box. */
 function fit(slide: Slide, width: number, height: number): number {
@@ -138,7 +139,15 @@ export function SlideShow() {
 
   if (!show.presenter) {
     return (
-      <div className="op-show" onClick={() => go(1, slides.length)} onContextMenu={(e) => (e.preventDefault(), go(-1, slides.length))}>
+      <div
+        className="op-show"
+        onClick={(e) => {
+          const link = linkAt(doc, e.clientX, e.clientY);
+          if (!link || !followLink(link, slides)) go(1, slides.length);
+        }}
+        onMouseMove={(e) => hoverCursor(doc, e)}
+        onContextMenu={(e) => (e.preventDefault(), go(-1, slides.length))}
+      >
         <Fitted slide={slide} />
         <div className="op-show-count">
           {index + 1} / {slides.length}
@@ -151,7 +160,15 @@ export function SlideShow() {
     <>
       {audience &&
         createPortal(
-          <div className="op-show" style={{ position: 'fixed', inset: 0 }} onClick={() => go(1, slides.length)}>
+          <div
+            className="op-show"
+            style={{ position: 'fixed', inset: 0 }}
+            onClick={(e) => {
+              const link = linkAt(doc, e.clientX, e.clientY, audience.document);
+              if (!link || !followLink(link, slides)) go(1, slides.length);
+            }}
+            onMouseMove={(e) => hoverCursor(doc, e)}
+          >
             <Fitted slide={slide} win={audience} />
           </div>,
           audience.document.body

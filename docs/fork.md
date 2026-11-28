@@ -88,3 +88,10 @@ Fork-only code is marked "OpenPaper fork extension" in comments and tool descrip
 - Layouts: title, section, agenda, title and bullets, two columns, quote, big number, image and text, closing (`packages/core/src/deck/layouts.ts`).
 - Colours and fonts come from the file's tokens when it has them (`--ink`, `--accent`, `--paper`, `--line`, `--font-display` …) as `var(--token)`, so new slides follow the design system and later token edits; otherwise a plain default.
 - Placeholder text only fills an empty layout from the editor; with content given, optional lines (kicker, subtitle, footer, caption) are left out unless sent.
+
+## App design
+
+- Size presets for artboards in the inspector (Position & size): phones (iPhone 16, 16 Pro Max, SE, Android), tablets (iPad mini, iPad Pro 11" / 13"), desktops, slides, social posts (4:5, square, story / reels / shorts, YouTube thumbnail) and print (A4, Letter), with a portrait / landscape swap.
+- App screens from templates: with nothing selected, the inspector's "App screens" adds one after the page's last artboard. Templates: home, list, detail, sign in, settings, onboarding (phone: status bar, tab bar, home indicator) and a desktop dashboard. Colours and fonts come from the file's tokens, as for slide layouts. MCP: `add_screen` (template, device, title / items / button).
+- Prototype links: the inspector's "Prototype" section (or `set_prototype_link`) makes a layer go to another artboard on the page, the next or previous one, or back to the screen shown before, when clicked in the show. Present (Mod+Enter) plays the screens as a clickable prototype; other clicks still go to the next screen.
+- Code: `packages/core/src/deck/screens.ts` (presets, templates, links), `apps/editor/src/editor/panels/AppDesign.tsx`, `apps/editor/src/editor/slides/prototype.ts`.

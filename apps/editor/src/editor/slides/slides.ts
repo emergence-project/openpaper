@@ -63,7 +63,8 @@ export interface SlideView {
   /** The slide strip under the canvas is open. */
   strip: boolean;
   /** The slide show: which slide, and whether the presenter view is on. */
-  show: { index: number; presenter: boolean; startedAt: number } | null;
+  /** `history`: screens shown before, for prototype links that go back. */
+  show: { index: number; presenter: boolean; startedAt: number; history?: number[] } | null;
 }
 
 let view: SlideView = { strip: false, show: null };
