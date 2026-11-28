@@ -1,6 +1,6 @@
 # OpenPaper MCP tools
 
-OpenPaper exposes 45 tools, compatible with Paper's MCP server (same names, parameters and response shapes).
+OpenPaper exposes 50 tools, compatible with Paper's MCP server (same names, parameters and response shapes).
 Generated from `packages/server/src/tools/definitions.ts` — do not edit by hand.
 
 - **Streamable HTTP:** `http://127.0.0.1:29880/mcp` (while OpenPaper is running)
@@ -624,5 +624,69 @@ OpenPaper fork extension. Write a page's artboards as a deck folder in the forma
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `pageId` | string |  | The page to operate on. Defaults to the page the user is viewing, which can change between calls — prefer passing explicit page ids. |
+| `fileId` | string | yes | The file to operate on. |
+
+## `get_design_system`
+
+_File-scoped · readOnly_
+
+OpenPaper fork extension. The file's design system in one read: design notes (how to use it), tokens by type (CSS variables), the classes layers use, saved components and the shared stylesheet. Read it before designing in a file that has one.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `fileId` | string | yes | The file to operate on. |
+
+## `import_design_system`
+
+_File-scoped · destructive_
+
+OpenPaper fork extension. Import a design system folder into this file.
+- .css files (tokens.css first): :root custom properties become tokens (a token with the same name takes the new value unless tokens is "keep"); the other rules join the shared stylesheet, so their classes work in write_html.
+- DESIGN.md becomes the design notes (replace by default); manifest.json gives the name.
+- A single .css or .md file works too.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `path` | string | yes | Absolute path to the design system folder, or to one .css / .md file. |
+| `tokens` | "update" \| "keep" |  | "update" (default): same-named tokens take the imported value. "keep": the file keeps its values. |
+| `notes` | "replace" \| "append" \| "skip" |  | What to do with DESIGN.md (default "replace"). |
+| `fileId` | string | yes | The file to operate on. |
+
+## `save_component`
+
+_File-scoped_
+
+OpenPaper fork extension. Save a copy of a layer as a named component on the "Components" page (created when missing). Insert copies with insert_component. Copies are independent: editing the component later does not change them.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `nodeId` | string | yes | The layer to save (a card, button, slide header …). |
+| `name` | string | yes | Component name, unique in the file, e.g. "Card / Stat". |
+| `fileId` | string | yes | The file to operate on. |
+
+## `insert_component`
+
+_File-scoped_
+
+OpenPaper fork extension. Put a copy of a saved component into a frame (appended as its last child, in its flow) or on a page (at x, y or a free spot). Returns the new layer's id; change its text and styles like any layer.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `component` | string | yes | Component name or id (get_design_system lists them). |
+| `parentId` | string |  | Frame to insert into. Omit to put it on the page the user is viewing. |
+| `x` | number |  | Canvas x when inserting on a page. |
+| `y` | number |  | Canvas y when inserting on a page. |
+| `fileId` | string | yes | The file to operate on. |
+
+## `draw_design_system`
+
+_File-scoped_
+
+OpenPaper fork extension. Draw the file's design system on a new artboard to look at: colour swatches, fonts, type sizes, spacing and radius (all through var(--token), so they follow token edits), text classes as samples, other class names, and copies of the components.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `pageId` | string |  | The page to operate on. Defaults to the page the user is viewing, which can change between calls — prefer passing explicit page ids. |
+| `title` | string |  | Heading of the board (default "Design system"). |
 | `fileId` | string | yes | The file to operate on. |
 

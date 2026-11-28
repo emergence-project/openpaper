@@ -8,7 +8,9 @@ import {
   findFreeSpot,
   FREEFORM_DISPLAY,
   importHtml,
+  insertComponent,
   insertImported,
+  saveComponent,
   isFreeform,
   moveNode,
   newMessageId,
@@ -261,6 +263,25 @@ export async function executeCommand(
         });
         return {};
       }
+      case 'setStylesheet': {
+        const css = String(cmd.css ?? '');
+        if (css.length > 200_000) throw new OpError('The shared stylesheet is too long (at most 200,000 characters)');
+        if (css !== tx.getStylesheet()) tx.setStylesheet(css);
+        return {};
+      }
+      case 'setDesignNotes': {
+        const text = String(cmd.text ?? '').slice(0, 200_000);
+        if (text !== tx.getDesignNotes()) tx.setDesignNotes(text);
+        return {};
+      }
+      case 'saveComponent': {
+        const size = cmd.width && cmd.height ? { width: cmd.width, height: cmd.height } : undefined;
+        return { ids: [saveComponent(tx, cmd.nodeId, cmd.name, size)] };
+      }
+      case 'insertComponent': {
+        const spot = cmd.x !== undefined && cmd.y !== undefined ? { x: cmd.x, y: cmd.y } : undefined;
+        return { ids: [insertComponent(tx, cmd.componentId, cmd.parentId, spot)] };
+      }
       case 'setPlayback': {
         for (const id of cmd.nodeIds) {
           const node = tx.getNode(id);
@@ -495,6 +516,14 @@ function labelFor(cmd: EditorCommand): string {
       return 'Change playback';
     case 'setNotes':
       return 'Edit speaker notes';
+    case 'setStylesheet':
+      return 'Edit shared styles';
+    case 'setDesignNotes':
+      return 'Edit design notes';
+    case 'saveComponent':
+      return 'Save component';
+    case 'insertComponent':
+      return 'Insert component';
     case 'group':
       return 'Group';
     case 'ungroup':

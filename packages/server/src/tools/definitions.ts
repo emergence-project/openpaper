@@ -765,6 +765,60 @@ Returns one result per entry.`,
       pageId: pageIdParam.optional(),
     }),
   },
+  // ---- design system (OpenPaper fork extension) -----------------------------
+  {
+    name: 'get_design_system',
+    scope: 'file',
+    annotations: { readOnlyHint: true },
+    description: `OpenPaper fork extension. The file's design system in one read: design notes (how to use it), tokens by type (CSS variables), the classes layers use, saved components and the shared stylesheet. Read it before designing in a file that has one.`,
+    input: z.object({}),
+  },
+  {
+    name: 'import_design_system',
+    scope: 'file',
+    annotations: { destructiveHint: true },
+    description: `OpenPaper fork extension. Import a design system folder into this file.
+- .css files (tokens.css first): :root custom properties become tokens (a token with the same name takes the new value unless tokens is "keep"); the other rules join the shared stylesheet, so their classes work in write_html.
+- DESIGN.md becomes the design notes (replace by default); manifest.json gives the name.
+- A single .css or .md file works too.`,
+    input: z.object({
+      path: z.string().describe('Absolute path to the design system folder, or to one .css / .md file.'),
+      tokens: z.enum(['update', 'keep']).optional().describe('"update" (default): same-named tokens take the imported value. "keep": the file keeps its values.'),
+      notes: z.enum(['replace', 'append', 'skip']).optional().describe('What to do with DESIGN.md (default "replace").'),
+    }),
+  },
+  {
+    name: 'save_component',
+    scope: 'file',
+    annotations: { destructiveHint: false },
+    description: `OpenPaper fork extension. Save a copy of a layer as a named component on the "Components" page (created when missing). Insert copies with insert_component. Copies are independent: editing the component later does not change them.`,
+    input: z.object({
+      nodeId: z.string().describe('The layer to save (a card, button, slide header …).'),
+      name: z.string().describe('Component name, unique in the file, e.g. "Card / Stat".'),
+    }),
+  },
+  {
+    name: 'insert_component',
+    scope: 'file',
+    annotations: { destructiveHint: false },
+    description: `OpenPaper fork extension. Put a copy of a saved component into a frame (appended as its last child, in its flow) or on a page (at x, y or a free spot). Returns the new layer's id; change its text and styles like any layer.`,
+    input: z.object({
+      component: z.string().describe('Component name or id (get_design_system lists them).'),
+      parentId: z.string().optional().describe('Frame to insert into. Omit to put it on the page the user is viewing.'),
+      x: z.number().optional().describe('Canvas x when inserting on a page.'),
+      y: z.number().optional().describe('Canvas y when inserting on a page.'),
+    }),
+  },
+  {
+    name: 'draw_design_system',
+    scope: 'file',
+    annotations: { destructiveHint: false },
+    description: `OpenPaper fork extension. Draw the file's design system on a new artboard to look at: colour swatches, fonts, type sizes, spacing and radius (all through var(--token), so they follow token edits), text classes as samples, other class names, and copies of the components.`,
+    input: z.object({
+      pageId: pageIdParam.optional(),
+      title: z.string().optional().describe('Heading of the board (default "Design system").'),
+    }),
+  },
 ];
 
 const FILE_ID_REQUIRED = z.string().describe('The file to operate on.');

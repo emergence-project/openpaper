@@ -4,6 +4,7 @@ import { displayName, isAncestorOf, readerOf, type NodeRecord } from '@openpaper
 import { useEditor, setState, getState, showPage } from '../../state/store.ts';
 import { command } from '../../sync/session.ts';
 import { TokensPanel } from './TokensPanel.tsx';
+import { DesignPanel } from './DesignPanel.tsx';
 import { fullName } from './Inspector.tsx';
 
 function iconFor(n: NodeRecord) {
@@ -343,6 +344,9 @@ export function LeftPanel() {
         <button role="tab" aria-selected={tab === 'tokens'} className={`op-tab${tab === 'tokens' ? ' active' : ''}`} onClick={() => setState({ leftTab: 'tokens' })}>
           <span className="op-tab-label">Tokens</span>
         </button>
+        <button role="tab" aria-selected={tab === 'design'} className={`op-tab${tab === 'design' ? ' active' : ''}`} title="Design system (Alt+3)" onClick={() => setState({ leftTab: 'design' })}>
+          <span className="op-tab-label">System</span>
+        </button>
       </div>
       <div key={tab} className="op-tab-panel">
         {tab === 'layers' ? (
@@ -350,6 +354,8 @@ export function LeftPanel() {
             <PagesSection />
             <LayersSection />
           </>
+        ) : tab === 'design' ? (
+          <DesignPanel />
         ) : (
           <TokensPanel />
         )}
