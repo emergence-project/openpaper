@@ -104,3 +104,11 @@ Fork-only code is marked "OpenPaper fork extension" in comments and tool descrip
 - Frames are taken at fixed moments (every animation is seeked, as in screenshots with a time), so the motion is smooth however slow the capture is. Shaders stay still.
 - Needs ffmpeg (`brew install ffmpeg` on a Mac, or `OPENPAPER_FFMPEG`); without it the export says how to install it. It is not bundled.
 - Code: `packages/server/src/render/video.ts` (ffmpeg, motion length), `RenderService.videoFrames`, `packages/server/src/tools/video-tools.ts`.
+
+## Card news
+
+- Cards that explain one paper or idea in a series, one artboard each. Templates: cover, question, key figure, concept, figure, steps, before / after, quote, takeaways, source (`packages/core/src/deck/cards.ts`).
+- Formats: post 4:5 (1080×1350), square, story / shorts 9:16. A series numbers its pages (1/8 …) and has a series name at the bottom.
+- Field themes: quantum, semiconductors, quant finance, machine learning. A theme sets the file's tokens (`--dark`, `--light`, `--body`, `--accent`, `--accent-2`, `--accent-soft`, `--line`, `--paper`, `--font-display` / `--font-body` / `--font-mono`); cards use them as `var(--token)`, so changing the theme restyles every card. Tokens are per file, so one file has one look.
+- Editor: the inspector's "Card news" section (nothing selected) adds a card in the chosen format and sets the theme. MCP: `add_cards` (a whole series with its text, optionally with a theme) and `set_field_theme`.
+- Cards export like any artboard: PNG, PDF, or a video with `export_video`.

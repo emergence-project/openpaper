@@ -1,6 +1,6 @@
 # OpenPaper MCP tools
 
-OpenPaper exposes 55 tools, compatible with Paper's MCP server (same names, parameters and response shapes).
+OpenPaper exposes 57 tools, compatible with Paper's MCP server (same names, parameters and response shapes).
 Generated from `packages/server/src/tools/definitions.ts` — do not edit by hand.
 
 - **Streamable HTTP:** `http://127.0.0.1:29880/mcp` (while OpenPaper is running)
@@ -661,6 +661,39 @@ OpenPaper fork extension. Add an app screen (an artboard) from a template after 
 | `pageId` | string |  | The page to operate on. Defaults to the page the user is viewing, which can change between calls — prefer passing explicit page ids. |
 | `name` | string |  | Artboard name, e.g. "Home". |
 | `content` | { title?: string, subtitle?: string, items?: string[], button?: string } |  |  |
+| `fileId` | string | yes | The file to operate on. |
+
+## `add_cards`
+
+_File-scoped_
+
+OpenPaper fork extension. Add card news: social cards that explain one paper or idea, one artboard each, after the page's last artboard (ten to a row). A series numbers its pages (1/8 …).
+- Templates: cover (kicker, title, subtitle), question (title, body), key-figure (number, label, body), concept (term, definition, example), figure (title, image path or URL, caption), steps (title, items), compare (title, left / right: heading, body), quote (quote, author), takeaways (title, items), source (paper: title, authors, venue, link; body = call to action). Every card has kicker, footer (series name) and page.
+- format: post (1080×1350, default), square (1080×1080), story (1080×1920, also for shorts).
+- theme: quantum, semiconductor, quant or ml sets the file's tokens first (see set_field_theme). Cards use var(--token) colours and fonts, so a later theme change restyles them.
+- Write short lines: a card is read in seconds.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `pageId` | string |  | The page to operate on. Defaults to the page the user is viewing, which can change between calls — prefer passing explicit page ids. |
+| `cards` | { template: "cover" \| "question" \| "key-figure" \| "concept" \| "figure" \| "steps" \| "compare" \| "quote" \| "takeaways" \| "source", name?: string, content?: { kicker?: string, title?: string, subtitle?: string, body?: string, number?: string, label?: string, term?: string, definition?: string, example?: string, items?: string[], left?: { heading?: string, body?: string }, right?: { heading?: string, body?: string }, quote?: string, author?: string, image?: string, caption?: string, paper?: { title?: string, authors?: string, venue?: string, link?: string }, footer?: string, page?: string } }[] | yes |  |
+| `format` | "post" \| "square" \| "story" |  |  |
+| `theme` | "quantum" \| "semiconductor" \| "quant" \| "ml" |  |  |
+| `fileId` | string | yes | The file to operate on. |
+
+## `set_field_theme`
+
+_File-scoped · destructive_
+
+OpenPaper fork extension. Set the file's tokens to a field theme for cards and slides: --dark, --light, --body, --accent, --accent-2, --accent-soft, --line, --paper and --font-display / --font-body / --font-mono. Tokens with these names take the theme's values; other tokens stay.
+- quantum: navy with sky blue and gold, Fraunces + Inter.
+- semiconductor: warm black with copper and mint, Space Grotesk + Inter.
+- quant: deep green-black with green and coral, IBM Plex.
+- ml: ink violet with lavender and pink, Newsreader + Inter.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `theme` | "quantum" \| "semiconductor" \| "quant" \| "ml" | yes |  |
 | `fileId` | string | yes | The file to operate on. |
 
 ## `set_prototype_link`

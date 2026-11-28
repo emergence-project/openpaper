@@ -40,6 +40,7 @@ import { updateShader } from './shader-tools.ts';
 import { getKeyframes, setKeyframes } from './animation-tools.ts';
 import { getStylesheet, setStylesheet, updateClassStyles } from './stylesheet-tools.ts';
 import { addScreenTool, setPrototypeLinkTool } from './app-tools.ts';
+import { addCardsTool, setFieldThemeTool } from './card-tools.ts';
 import { addSlideTool, exportDeck, exportPptx, importDeck } from './deck-tools.ts';
 import { exportVideo } from './video-tools.ts';
 
@@ -94,6 +95,8 @@ const HANDLERS: Record<string, (call: Call) => Promise<HandlerResult>> = {
   export_video: exportVideo,
   add_slide: addSlideTool,
   add_screen: addScreenTool,
+  add_cards: addCardsTool,
+  set_field_theme: setFieldThemeTool,
   set_prototype_link: setPrototypeLinkTool,
   update_class_styles: updateClassStyles,
   get_design_system: getDesignSystem,
@@ -190,6 +193,10 @@ export function summarize(name: string, args: Record<string, any>): string {
       return 'Added a slide';
     case 'add_screen':
       return 'Added a screen';
+    case 'add_cards':
+      return 'Added cards';
+    case 'set_field_theme':
+      return 'Applied a field theme';
     case 'set_prototype_link':
       return 'Linked screens';
     case 'get_design_system':

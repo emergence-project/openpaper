@@ -40,6 +40,7 @@ import { client, command } from '../../sync/session.ts';
 import { ColorSwatch } from '../../ui/ColorSwatch.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { AddScreen, FramePreset, PrototypeSection } from './AppDesign.tsx';
+import { CardNews } from './CardNews.tsx';
 
 /** The untruncated name for tooltips (text layers are named after their first 20 characters). */
 export function fullName(node: NodeRecord): string {
@@ -411,6 +412,7 @@ function PageSettings() {
         Select a layer to edit its styles. Press F to draw a frame, T for text, P to sketch.
       </p>
     </Section>
+    <CardNews />
     <AddScreen />
     </>
   );

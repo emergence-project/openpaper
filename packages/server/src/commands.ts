@@ -9,6 +9,8 @@ import {
   FREEFORM_DISPLAY,
   importHtml,
   addScreen,
+  addCards,
+  applyFieldTheme,
   addSlide,
   setPrototypeLink,
   insertComponent,
@@ -271,6 +273,11 @@ export async function executeCommand(
       case 'setLink':
         setPrototypeLink(tx, cmd.nodeIds, cmd.target);
         return {};
+      case 'addCard':
+        return { ids: addCards(tx, cmd.pageId, [{ template: cmd.template }], { format: cmd.format }) };
+      case 'setFieldTheme':
+        applyFieldTheme(tx, cmd.theme);
+        return {};
       case 'addSlide':
         return { ids: [addSlide(tx, cmd.pageId, cmd.layout)] };
       case 'setStylesheet': {
@@ -532,6 +539,10 @@ function labelFor(cmd: EditorCommand): string {
       return 'Add screen';
     case 'setLink':
       return 'Set prototype link';
+    case 'addCard':
+      return 'Add card';
+    case 'setFieldTheme':
+      return 'Apply field theme';
     case 'setStylesheet':
       return 'Edit shared styles';
     case 'setDesignNotes':
